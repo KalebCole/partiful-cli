@@ -585,6 +585,38 @@ const maybeInviteResponse = `{"result":{"data":{"currentGuest":{
 	"id":"fixture-guest","name":"Fixture Attendee","status":"SENT","count":1
 }}}}`
 
+func TestExecuteRSVPSetRequiresExistingGuestBeforeHostQuestions(t *testing.T) {
+	event := compatibleRSVPEvent()
+	event["questionnaireEnabled"] = true
+	event["questionnaireVersions"] = []any{map[string]any{"questions": []any{map[string]any{
+		"id": "meal", "text": "Meal", "required": true, "type": "select",
+		"options": []any{"Vegetarian"},
+	}}}}
+	dependencies := rsvpTestDependencies(&memoryFilesystem{files: map[string][]byte{
+		rsvpCredentialsPath: []byte(rsvpCredentials),
+	}})
+	dependencies.HTTP = scriptedHTTP{do: func(request *http.Request) (*http.Response, error) {
+		switch request.URL.Path {
+		case "/getEventInfo":
+			return jsonResponse(http.StatusOK, rsvpEventResponse(t, event)), nil
+		case "/getCurrentGuest":
+			return jsonResponse(http.StatusOK, `{"result":{"data":{"currentGuest":null}}}`), nil
+		default:
+			t.Fatalf("unexpected mutation: %s", request.URL)
+			return nil, nil
+		}
+	}}
+	result := executeChecked(t, context.Background(), app.Request{Argv: []string{
+		"rsvp", "set", "event-example", "--status", "interested",
+		"--questionnaire-response", `{"questionnaireVersion":0,"answers":{"meal":"Vegetarian"}}`,
+	}}, dependencies)
+	if result.ExitCode != 6 ||
+		!strings.Contains(result.Stdout, `"code":"MAYBE_INVITE_REQUIRED"`) ||
+		strings.Contains(result.Stdout, "RSVP_HOST_QUESTIONS_REQUIRED") {
+		t.Fatalf("result = %#v, want invite requirement before host questions", result)
+	}
+}
+
 func TestExecuteRSVPSetRequiresExistingGuestForMaybe(t *testing.T) {
 	dependencies := rsvpTestDependencies(&memoryFilesystem{files: map[string][]byte{
 		rsvpCredentialsPath: []byte(rsvpCredentials),

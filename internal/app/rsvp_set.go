@@ -248,6 +248,9 @@ func prepareRSVPRequest(
 		if currentGuest.Name == nil || strings.TrimSpace(*currentGuest.Name) == "" {
 			return rsvpPreparedRequest{}, rsvpRejection{kind: rsvpProtocolError}
 		}
+		if rejection := validateHostQuestions(event.Safeguards, input.Questionnaire); rejection.kind != 0 {
+			return rsvpPreparedRequest{}, rejection
+		}
 		timezone := "UTC"
 		if event.Timezone != nil && *event.Timezone != "" && validRSVPTimezone(*event.Timezone) {
 			timezone = *event.Timezone
@@ -397,7 +400,9 @@ func validateRSVPEvent(
 		return rejection
 	}
 	if input.Intent == "interested" {
-		return validateHostQuestions(event, input.Questionnaire)
+		// Invite presence is checked after this snapshot. Host questions are
+		// validated only once an existing guest can submit Maybe.
+		return rsvpRejection{}
 	}
 	product := input.AddGuest
 	if event.MaxCountPerGuest.State == remote.FieldValue &&
