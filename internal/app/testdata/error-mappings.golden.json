@@ -291,6 +291,10 @@
     "type": "state.conflict",
     "exit": 6
   },
+  "RSVP_HOST_QUESTIONS_REQUIRED": {
+    "type": "state.conflict",
+    "exit": 6
+  },
   "RSVP_PROTOCOL_CHANGED": {
     "type": "contract.protocol_changed",
     "exit": 9
@@ -306,6 +310,10 @@
   "RSVP_UNAVAILABLE": {
     "type": "remote.unavailable",
     "exit": 8
+  },
+  "RSVP_WAITLIST_ONLY": {
+    "type": "state.conflict",
+    "exit": 6
   },
   "START_INVALID": {
     "type": "input.invalid",

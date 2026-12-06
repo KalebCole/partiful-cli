@@ -29,7 +29,8 @@ type addGuestProductInput struct {
 }
 
 type interestProductInput struct {
-	Status string `json:"status"`
+	Status                string              `json:"status"`
+	QuestionnaireResponse *questionnaireInput `json:"questionnaireResponse,omitempty"`
 }
 
 type addGuestPreviewInput struct {
@@ -43,8 +44,9 @@ type addGuestPreviewInput struct {
 }
 
 type normalizedRSVPInput struct {
-	Intent   string
-	AddGuest *addGuestProductInput
+	Intent        string
+	AddGuest      *addGuestProductInput
+	Questionnaire *questionnaireInput
 }
 
 type rsvpSetOptions struct {
@@ -64,7 +66,10 @@ func (input normalizedRSVPInput) public() any {
 			QuestionnaireResponse: input.AddGuest.QuestionnaireResponse,
 		}
 	}
-	return interestProductInput{Status: input.Intent}
+	return interestProductInput{
+		Status:                input.Intent,
+		QuestionnaireResponse: input.Questionnaire,
+	}
 }
 
 func (input normalizedRSVPInput) document() json.RawMessage {
@@ -264,13 +269,22 @@ func normalizeRSVPInput(
 		)
 	}
 	if status == "interested" {
-		if len(document) != 1 {
+		for name := range document {
+			if name != "status" && name != "questionnaireResponse" {
+				return normalizedRSVPInput{}, rsvpInputFailure(
+					"INTEREST_INPUT_INVALID",
+					"Interested accepts only the status and host-question answers.",
+				)
+			}
+		}
+		questionnaire, valid := optionalQuestionnaire(document["questionnaireResponse"])
+		if !valid {
 			return normalizedRSVPInput{}, rsvpInputFailure(
-				"INTEREST_INPUT_INVALID",
-				"Interested accepts only the status field.",
+				"QUESTIONNAIRE_RESPONSE_INVALID",
+				"Questionnaire response is invalid for this RSVP.",
 			)
 		}
-		return normalizedRSVPInput{Intent: status}, nil
+		return normalizedRSVPInput{Intent: status, Questionnaire: questionnaire}, nil
 	}
 
 	displayName, ok := requiredRSVPString(document, "displayName")
@@ -536,9 +550,13 @@ func rsvpSetInputSchema() jsonSchema {
 		)
 		return schema
 	}
+	interestProperties := commonProperties("interested")
+	interestProperties["questionnaireResponse"] = jsonSchema{
+		OneOf: []jsonSchema{questionnaire, {Type: "null"}},
+	}
 	interest := objectSchema(
 		[]string{"eventId", "status"},
-		commonProperties("interested"),
+		interestProperties,
 	)
 
 	return jsonSchema{Type: "object", OneOf: []jsonSchema{
@@ -570,6 +588,9 @@ func rsvpSetSuccessSchema() jsonSchema {
 				[]string{"status"},
 				map[string]jsonSchema{
 					"status": {Type: "string", Enum: []string{"interested"}},
+					"questionnaireResponse": jsonSchema{
+						OneOf: []jsonSchema{questionnaire, {Type: "null"}},
+					},
 				},
 			)
 		}

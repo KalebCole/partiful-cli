@@ -32,10 +32,10 @@
       ]
     },
     "meta": {
-      "cliVersion": "3.1.1",
+      "cliVersion": "3.1.2",
       "command": "schema",
-      "productContractRevision": "2026-11-25.1",
-      "remoteContractRevision": "2026-11-25.1",
+      "productContractRevision": "2026-12-06.1",
+      "remoteContractRevision": "2026-12-06.1",
       "warnings": []
     },
     "ok": true
@@ -111,10 +111,10 @@
         }
       },
       "meta": {
-        "cliVersion": "3.1.1",
+        "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-11-25.1",
-        "remoteContractRevision": "2026-11-25.1",
+        "productContractRevision": "2026-12-06.1",
+        "remoteContractRevision": "2026-12-06.1",
         "warnings": []
       },
       "ok": true
@@ -185,10 +185,10 @@
         }
       },
       "meta": {
-        "cliVersion": "3.1.1",
+        "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-11-25.1",
-        "remoteContractRevision": "2026-11-25.1",
+        "productContractRevision": "2026-12-06.1",
+        "remoteContractRevision": "2026-12-06.1",
         "warnings": []
       },
       "ok": true
@@ -262,10 +262,10 @@
         }
       },
       "meta": {
-        "cliVersion": "3.1.1",
+        "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-11-25.1",
-        "remoteContractRevision": "2026-11-25.1",
+        "productContractRevision": "2026-12-06.1",
+        "remoteContractRevision": "2026-12-06.1",
         "warnings": []
       },
       "ok": true
@@ -516,10 +516,10 @@
         }
       },
       "meta": {
-        "cliVersion": "3.1.1",
+        "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-11-25.1",
-        "remoteContractRevision": "2026-11-25.1",
+        "productContractRevision": "2026-12-06.1",
+        "remoteContractRevision": "2026-12-06.1",
         "warnings": []
       },
       "ok": true
@@ -686,10 +686,10 @@
         }
       },
       "meta": {
-        "cliVersion": "3.1.1",
+        "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-11-25.1",
-        "remoteContractRevision": "2026-11-25.1",
+        "productContractRevision": "2026-12-06.1",
+        "remoteContractRevision": "2026-12-06.1",
         "warnings": []
       },
       "ok": true
@@ -829,10 +829,10 @@
         }
       },
       "meta": {
-        "cliVersion": "3.1.1",
+        "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-11-25.1",
-        "remoteContractRevision": "2026-11-25.1",
+        "productContractRevision": "2026-12-06.1",
+        "remoteContractRevision": "2026-12-06.1",
         "warnings": []
       },
       "ok": true
@@ -973,10 +973,10 @@
         }
       },
       "meta": {
-        "cliVersion": "3.1.1",
+        "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-11-25.1",
-        "remoteContractRevision": "2026-11-25.1",
+        "productContractRevision": "2026-12-06.1",
+        "remoteContractRevision": "2026-12-06.1",
         "warnings": []
       },
       "ok": true
@@ -1144,10 +1144,10 @@
         }
       },
       "meta": {
-        "cliVersion": "3.1.1",
+        "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-11-25.1",
-        "remoteContractRevision": "2026-11-25.1",
+        "productContractRevision": "2026-12-06.1",
+        "remoteContractRevision": "2026-12-06.1",
         "warnings": []
       },
       "ok": true
@@ -1315,10 +1315,10 @@
         }
       },
       "meta": {
-        "cliVersion": "3.1.1",
+        "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-11-25.1",
-        "remoteContractRevision": "2026-11-25.1",
+        "productContractRevision": "2026-12-06.1",
+        "remoteContractRevision": "2026-12-06.1",
         "warnings": []
       },
       "ok": true
@@ -1460,10 +1460,10 @@
         }
       },
       "meta": {
-        "cliVersion": "3.1.1",
+        "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-11-25.1",
-        "remoteContractRevision": "2026-11-25.1",
+        "productContractRevision": "2026-12-06.1",
+        "remoteContractRevision": "2026-12-06.1",
         "warnings": []
       },
       "ok": true
@@ -1551,10 +1551,10 @@
         }
       },
       "meta": {
-        "cliVersion": "3.1.1",
+        "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-11-25.1",
-        "remoteContractRevision": "2026-11-25.1",
+        "productContractRevision": "2026-12-06.1",
+        "remoteContractRevision": "2026-12-06.1",
         "warnings": []
       },
       "ok": true
@@ -1739,10 +1739,10 @@
         }
       },
       "meta": {
-        "cliVersion": "3.1.1",
+        "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-11-25.1",
-        "remoteContractRevision": "2026-11-25.1",
+        "productContractRevision": "2026-12-06.1",
+        "remoteContractRevision": "2026-12-06.1",
         "warnings": []
       },
       "ok": true
@@ -2089,10 +2089,10 @@
         }
       },
       "meta": {
-        "cliVersion": "3.1.1",
+        "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-11-25.1",
-        "remoteContractRevision": "2026-11-25.1",
+        "productContractRevision": "2026-12-06.1",
+        "remoteContractRevision": "2026-12-06.1",
         "warnings": []
       },
       "ok": true
@@ -2225,10 +2225,10 @@
         }
       },
       "meta": {
-        "cliVersion": "3.1.1",
+        "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-11-25.1",
-        "remoteContractRevision": "2026-11-25.1",
+        "productContractRevision": "2026-12-06.1",
+        "remoteContractRevision": "2026-12-06.1",
         "warnings": []
       },
       "ok": true
@@ -2404,10 +2404,10 @@
         }
       },
       "meta": {
-        "cliVersion": "3.1.1",
+        "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-11-25.1",
-        "remoteContractRevision": "2026-11-25.1",
+        "productContractRevision": "2026-12-06.1",
+        "remoteContractRevision": "2026-12-06.1",
         "warnings": []
       },
       "ok": true
@@ -2638,10 +2638,10 @@
         }
       },
       "meta": {
-        "cliVersion": "3.1.1",
+        "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-11-25.1",
-        "remoteContractRevision": "2026-11-25.1",
+        "productContractRevision": "2026-12-06.1",
+        "remoteContractRevision": "2026-12-06.1",
         "warnings": []
       },
       "ok": true
@@ -2860,10 +2860,10 @@
         }
       },
       "meta": {
-        "cliVersion": "3.1.1",
+        "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-11-25.1",
-        "remoteContractRevision": "2026-11-25.1",
+        "productContractRevision": "2026-12-06.1",
+        "remoteContractRevision": "2026-12-06.1",
         "warnings": []
       },
       "ok": true
@@ -2964,10 +2964,10 @@
         }
       },
       "meta": {
-        "cliVersion": "3.1.1",
+        "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-11-25.1",
-        "remoteContractRevision": "2026-11-25.1",
+        "productContractRevision": "2026-12-06.1",
+        "remoteContractRevision": "2026-12-06.1",
         "warnings": []
       },
       "ok": true
@@ -3268,10 +3268,10 @@
         }
       },
       "meta": {
-        "cliVersion": "3.1.1",
+        "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-11-25.1",
-        "remoteContractRevision": "2026-11-25.1",
+        "productContractRevision": "2026-12-06.1",
+        "remoteContractRevision": "2026-12-06.1",
         "warnings": []
       },
       "ok": true
@@ -3447,10 +3447,10 @@
         }
       },
       "meta": {
-        "cliVersion": "3.1.1",
+        "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-11-25.1",
-        "remoteContractRevision": "2026-11-25.1",
+        "productContractRevision": "2026-12-06.1",
+        "remoteContractRevision": "2026-12-06.1",
         "warnings": []
       },
       "ok": true
@@ -3624,10 +3624,10 @@
         }
       },
       "meta": {
-        "cliVersion": "3.1.1",
+        "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-11-25.1",
-        "remoteContractRevision": "2026-11-25.1",
+        "productContractRevision": "2026-12-06.1",
+        "remoteContractRevision": "2026-12-06.1",
         "warnings": []
       },
       "ok": true
@@ -3793,10 +3793,10 @@
         }
       },
       "meta": {
-        "cliVersion": "3.1.1",
+        "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-11-25.1",
-        "remoteContractRevision": "2026-11-25.1",
+        "productContractRevision": "2026-12-06.1",
+        "remoteContractRevision": "2026-12-06.1",
         "warnings": []
       },
       "ok": true
@@ -3975,10 +3975,10 @@
         }
       },
       "meta": {
-        "cliVersion": "3.1.1",
+        "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-11-25.1",
-        "remoteContractRevision": "2026-11-25.1",
+        "productContractRevision": "2026-12-06.1",
+        "remoteContractRevision": "2026-12-06.1",
         "warnings": []
       },
       "ok": true
@@ -4082,10 +4082,10 @@
         }
       },
       "meta": {
-        "cliVersion": "3.1.1",
+        "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-11-25.1",
-        "remoteContractRevision": "2026-11-25.1",
+        "productContractRevision": "2026-12-06.1",
+        "remoteContractRevision": "2026-12-06.1",
         "warnings": []
       },
       "ok": true
@@ -4141,7 +4141,7 @@
             "required": false
           },
           {
-            "description": "Questionnaire response JSON.",
+            "description": "Host question answers JSON: {questionnaireVersion, answers}.",
             "name": "--questionnaire-response",
             "required": false
           },
@@ -4314,6 +4314,33 @@
                   "minLength": 1,
                   "type": "string"
                 },
+                "questionnaireResponse": {
+                  "oneOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "answers": {
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "type": "object"
+                        },
+                        "questionnaireVersion": {
+                          "minimum": 0,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "questionnaireVersion",
+                        "answers"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "status": {
                   "enum": [
                     "interested"
@@ -4473,6 +4500,33 @@
                     {
                       "additionalProperties": false,
                       "properties": {
+                        "questionnaireResponse": {
+                          "oneOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "answers": {
+                                  "additionalProperties": {
+                                    "type": "string"
+                                  },
+                                  "type": "object"
+                                },
+                                "questionnaireVersion": {
+                                  "minimum": 0,
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "questionnaireVersion",
+                                "answers"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "status": {
                           "enum": [
                             "interested"
@@ -4665,10 +4719,10 @@
         }
       },
       "meta": {
-        "cliVersion": "3.1.1",
+        "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-11-25.1",
-        "remoteContractRevision": "2026-11-25.1",
+        "productContractRevision": "2026-12-06.1",
+        "remoteContractRevision": "2026-12-06.1",
         "warnings": []
       },
       "ok": true
@@ -4832,10 +4886,10 @@
         }
       },
       "meta": {
-        "cliVersion": "3.1.1",
+        "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-11-25.1",
-        "remoteContractRevision": "2026-11-25.1",
+        "productContractRevision": "2026-12-06.1",
+        "remoteContractRevision": "2026-12-06.1",
         "warnings": []
       },
       "ok": true
@@ -4895,10 +4949,10 @@
         }
       },
       "meta": {
-        "cliVersion": "3.1.1",
+        "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-11-25.1",
-        "remoteContractRevision": "2026-11-25.1",
+        "productContractRevision": "2026-12-06.1",
+        "remoteContractRevision": "2026-12-06.1",
         "warnings": []
       },
       "ok": true

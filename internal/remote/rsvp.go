@@ -44,42 +44,48 @@ type QuestionnaireResponse struct {
 }
 
 type RSVPDraft struct {
-	Name                  string                 `json:"name"`
-	Count                 int                    `json:"count"`
-	PlusOnes              []NamedPlusOne         `json:"plusOnes"`
-	Message               *string                `json:"message,omitempty"`
-	Status                string                 `json:"status"`
-	GuestID               *string                `json:"guestId,omitempty"`
-	Timezone              string                 `json:"timezone"`
-	QuestionnaireResponse *QuestionnaireResponse `json:"questionnaireResponse,omitempty"`
-	ShouldFollowOrgs      bool                   `json:"shouldFollowOrgs"`
+	Name                  string
+	Count                 int
+	PlusOnes              []NamedPlusOne
+	Message               *string
+	Status                string
+	GuestID               *string
+	Timezone              string
+	QuestionnaireResponse *QuestionnaireResponse
+	ShouldFollowOrgs      bool
 	// TicketPaid is the web client's honor-system flag. Suggested donations
 	// send true even when the guest skips the external payment. Stripe ticket
 	// sales never set it.
-	TicketPaid bool `json:"ticketPaid,omitempty"`
+	TicketPaid bool
 }
 
 type AddGuestParams struct {
-	EventID string    `json:"eventId"`
-	RSVP    RSVPDraft `json:"rsvp"`
+	EventID string
+	RSVP    RSVPDraft
 }
 
-type maybeGuestParams struct {
-	EventID string         `json:"eventId"`
-	RSVP    maybeRSVPDraft `json:"rsvp"`
+// webRSVPDraft is the addGuest body the Partiful web client sends for Going,
+// Maybe, and Declined. Null fields are explicit; guestId is omitted only when
+// the guest has no existing record.
+type webRSVPDraft struct {
+	DiscoverSource        *string                `json:"_discoverSource"`
+	Name                  string                 `json:"name"`
+	Count                 int                    `json:"count"`
+	PlusOnes              []NamedPlusOne         `json:"plusOnes"`
+	Message               *string                `json:"message"`
+	EmailInvitationID     *string                `json:"emailInvitationId"`
+	ShouldFollowOrgs      bool                   `json:"shouldFollowOrgs"`
+	Status                string                 `json:"status"`
+	GuestID               *string                `json:"guestId,omitempty"`
+	Timezone              string                 `json:"timezone"`
+	Password              *string                `json:"password"`
+	QuestionnaireResponse *QuestionnaireResponse `json:"questionnaireResponse,omitempty"`
+	TicketPaid            bool                   `json:"ticketPaid,omitempty"`
 }
 
-type maybeRSVPDraft struct {
-	Name              string         `json:"name"`
-	Count             int            `json:"count"`
-	PlusOnes          []NamedPlusOne `json:"plusOnes"`
-	Message           *string        `json:"message"`
-	EmailInvitationID *string        `json:"emailInvitationId"`
-	ShouldFollowOrgs  bool           `json:"shouldFollowOrgs"`
-	Status            string         `json:"status"`
-	GuestID           string         `json:"guestId"`
-	Timezone          string         `json:"timezone"`
-	Password          *string        `json:"password"`
+type webAddGuestParams struct {
+	EventID string       `json:"eventId"`
+	RSVP    webRSVPDraft `json:"rsvp"`
 }
 
 type rsvpMutationRequest[T any] struct {
@@ -193,51 +199,32 @@ func (client Client) AddGuest(
 	ctx context.Context,
 	accessToken string,
 	amplitudeDeviceID string,
-	params AddGuestParams,
-) error {
-	data, err := callRSVPMutation(
-		client,
-		ctx,
-		accessToken,
-		rsvpMutationRequestData[AddGuestParams]{
-			Params:            params,
-			AmplitudeDeviceID: amplitudeDeviceID,
-		},
-	)
-	if err != nil {
-		return err
-	}
-	if len(data) == 0 {
-		return fmt.Errorf("%w: add guest data", ErrProtocolChanged)
-	}
-	return nil
-}
-
-func (client Client) AddGuestMaybe(
-	ctx context.Context,
-	accessToken string,
-	amplitudeDeviceID string,
 	userID string,
 	amplitudeSessionID int64,
 	params AddGuestParams,
 ) error {
-	if params.RSVP.GuestID == nil {
-		return fmt.Errorf("%w: Maybe guest identity", ErrProtocolChanged)
+	plusOnes := params.RSVP.PlusOnes
+	if plusOnes == nil {
+		plusOnes = []NamedPlusOne{}
 	}
 	rawData, err := callRSVPMutation(
 		client,
 		ctx,
 		accessToken,
-		rsvpMutationRequestData[maybeGuestParams]{
-			Params: maybeGuestParams{
+		rsvpMutationRequestData[webAddGuestParams]{
+			Params: webAddGuestParams{
 				EventID: params.EventID,
-				RSVP: maybeRSVPDraft{
-					Name:     params.RSVP.Name,
-					Count:    params.RSVP.Count,
-					PlusOnes: params.RSVP.PlusOnes,
-					Status:   params.RSVP.Status,
-					GuestID:  *params.RSVP.GuestID,
-					Timezone: params.RSVP.Timezone,
+				RSVP: webRSVPDraft{
+					Name:                  params.RSVP.Name,
+					Count:                 params.RSVP.Count,
+					PlusOnes:              plusOnes,
+					Message:               params.RSVP.Message,
+					ShouldFollowOrgs:      params.RSVP.ShouldFollowOrgs,
+					Status:                params.RSVP.Status,
+					GuestID:               params.RSVP.GuestID,
+					Timezone:              params.RSVP.Timezone,
+					QuestionnaireResponse: params.RSVP.QuestionnaireResponse,
+					TicketPaid:            params.RSVP.TicketPaid,
 				},
 			},
 			Client:             "web",
@@ -251,13 +238,16 @@ func (client Client) AddGuestMaybe(
 	}
 	data, err := decodeEventObject(rawData)
 	if err != nil {
-		return fmt.Errorf("%w: Maybe response data", ErrProtocolChanged)
+		return fmt.Errorf("%w: add guest data", ErrProtocolChanged)
 	}
 	id, hasID, idErr := eventStringField(data, "id", false)
 	status, hasStatus, statusErr := eventStringField(data, "status", false)
-	if idErr != nil || !hasID || *id != *params.RSVP.GuestID ||
-		statusErr != nil || !hasStatus || *status != "MAYBE" {
-		return fmt.Errorf("%w: Maybe response completion", ErrProtocolChanged)
+	if idErr != nil || !hasID || strings.TrimSpace(*id) == "" ||
+		statusErr != nil || !hasStatus || *status != params.RSVP.Status {
+		return fmt.Errorf("%w: add guest completion", ErrProtocolChanged)
+	}
+	if params.RSVP.GuestID != nil && *id != *params.RSVP.GuestID {
+		return fmt.Errorf("%w: add guest completion", ErrProtocolChanged)
 	}
 	return nil
 }

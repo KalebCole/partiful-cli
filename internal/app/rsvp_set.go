@@ -69,12 +69,15 @@ const (
 	rsvpQuestionnaireInputError
 	rsvpMaybeNotAllowed
 	rsvpMaybeInviteRequired
+	rsvpWaitlistOnly
+	rsvpHostQuestions
 )
 
 type rsvpRejection struct {
-	kind     rsvpCompatibilityError
-	message  string
-	property string
+	kind      rsvpCompatibilityError
+	message   string
+	property  string
+	questions []remote.HostQuestion
 }
 
 func executeRSVPSet(
@@ -167,19 +170,21 @@ func executeRSVPSet(
 			},
 		}, pretty)
 	}
-	if isMaybe {
-		if session.UserID == "" {
-			return internalFailure(definition.path, pretty)
-		}
-		clock := time.Now
-		if dependencies.Now != nil {
-			clock = dependencies.Now
-		}
-		err = client.AddGuestMaybe(ctx, session.AccessToken, deviceID, session.UserID,
-			clock().UnixMilli(), prepared.Params)
-	} else {
-		err = client.AddGuest(ctx, session.AccessToken, deviceID, prepared.Params)
+	if session.UserID == "" {
+		return internalFailure(definition.path, pretty)
 	}
+	clock := time.Now
+	if dependencies.Now != nil {
+		clock = dependencies.Now
+	}
+	err = client.AddGuest(
+		ctx,
+		session.AccessToken,
+		deviceID,
+		session.UserID,
+		clock().UnixMilli(),
+		prepared.Params,
+	)
 	if err != nil {
 		if errors.Is(err, remote.ErrUnavailable) {
 			return rsvpSubmitUnavailableFailure(definition.path, pretty)
@@ -243,9 +248,19 @@ func prepareRSVPRequest(
 		if currentGuest.Name == nil || strings.TrimSpace(*currentGuest.Name) == "" {
 			return rsvpPreparedRequest{}, rsvpRejection{kind: rsvpProtocolError}
 		}
+		if rejection := validateHostQuestions(event.Safeguards, input.Questionnaire); rejection.kind != 0 {
+			return rsvpPreparedRequest{}, rejection
+		}
 		timezone := "UTC"
 		if event.Timezone != nil && *event.Timezone != "" && validRSVPTimezone(*event.Timezone) {
 			timezone = *event.Timezone
+		}
+		var questionnaire *remote.QuestionnaireResponse
+		if input.Questionnaire != nil {
+			questionnaire = &remote.QuestionnaireResponse{
+				QuestionnaireVersion: input.Questionnaire.QuestionnaireVersion,
+				Answers:              cloneRSVPAnswers(input.Questionnaire.Answers),
+			}
 		}
 		return rsvpPreparedRequest{
 			Mode:         mode,
@@ -253,12 +268,13 @@ func prepareRSVPRequest(
 			Params: remote.AddGuestParams{
 				EventID: eventID,
 				RSVP: remote.RSVPDraft{
-					Name:     *currentGuest.Name,
-					Count:    1,
-					PlusOnes: []remote.NamedPlusOne{},
-					Status:   "MAYBE",
-					GuestID:  guestID,
-					Timezone: timezone,
+					Name:                  *currentGuest.Name,
+					Count:                 1,
+					PlusOnes:              []remote.NamedPlusOne{},
+					Status:                "MAYBE",
+					GuestID:               guestID,
+					Timezone:              timezone,
+					QuestionnaireResponse: questionnaire,
 				},
 			},
 		}, rsvpRejection{}
@@ -380,7 +396,12 @@ func validateRSVPEvent(
 	if event.PasswordProtected.State == remote.FieldValue {
 		return rsvpStateRejection("passwordProtected", "The event is password protected.")
 	}
+	if rejection := rsvpWaitlistRejection(event, input.Intent, current); rejection.kind != 0 {
+		return rejection
+	}
 	if input.Intent == "interested" {
+		// Invite presence is checked after this snapshot. Host questions are
+		// validated only once an existing guest can submit Maybe.
 		return rsvpRejection{}
 	}
 	product := input.AddGuest
@@ -406,22 +427,162 @@ func validateRSVPEvent(
 			additionalCount > event.RemainingCapacity.Value {
 			return rsvpStateRejection("remainingCapacity", "The event does not have enough remainingCapacity.")
 		}
-		if event.QuestionnaireEnabled.State == remote.FieldValue &&
-			event.QuestionnaireEnabled.Value {
-			if event.QuestionnaireVersions.State != remote.FieldValue ||
-				event.QuestionnaireVersions.Length == 0 {
-				return rsvpStateRejection("questionnaireVersions", "The event questionnaireVersions are unavailable.")
-			}
-			if product.QuestionnaireResponse == nil ||
-				product.QuestionnaireResponse.QuestionnaireVersion !=
-					event.QuestionnaireVersions.Length-1 {
-				return rsvpRejection{kind: rsvpQuestionnaireInputError}
-			}
-		} else if product.QuestionnaireResponse != nil {
-			return rsvpRejection{kind: rsvpQuestionnaireInputError}
+		if rejection := validateHostQuestions(event, product.QuestionnaireResponse); rejection.kind != 0 {
+			return rejection
 		}
 	}
 	return rsvpRejection{}
+}
+
+func rsvpWaitlistRejection(
+	event remote.EventSafeguards,
+	intent string,
+	current rsvpPrivateCurrentGuest,
+) rsvpRejection {
+	waitlistOffered := event.EnableWaitlist.State == remote.FieldValue &&
+		event.EnableWaitlist.Value &&
+		(event.AtCapacity.State == remote.FieldValue && event.AtCapacity.Value ||
+			event.WaitlistGuestCount.State == remote.FieldValue &&
+				event.WaitlistGuestCount.Value > 0)
+	if !waitlistOffered || current.Status == "GOING" {
+		return rsvpRejection{}
+	}
+	if intent != "going" && intent != "not-going" && intent != "interested" {
+		return rsvpRejection{}
+	}
+	return rsvpRejection{
+		kind:    rsvpWaitlistOnly,
+		message: "This event is full and only offers a waitlist. Going and declining are not available.",
+	}
+}
+
+func validateHostQuestions(
+	event remote.EventSafeguards,
+	response *questionnaireInput,
+) rsvpRejection {
+	listed := event.HostQuestionsState == remote.HostQuestionsListed &&
+		len(event.HostQuestions) > 0
+	unreadable := event.HostQuestionsState == remote.HostQuestionsUnreadable ||
+		event.QuestionnaireEnabled.State == remote.FieldValue &&
+			event.QuestionnaireEnabled.Value &&
+			(event.QuestionnaireVersions.State != remote.FieldValue ||
+				event.QuestionnaireVersions.Length == 0 ||
+				event.HostQuestionsState != remote.HostQuestionsListed)
+	if !listed && !unreadable {
+		if response != nil {
+			return rsvpRejection{kind: rsvpQuestionnaireInputError}
+		}
+		return rsvpRejection{}
+	}
+	if event.QuestionnaireVersions.State != remote.FieldValue ||
+		event.QuestionnaireVersions.Length == 0 {
+		return rsvpStateRejection("questionnaireVersions", "The event questionnaireVersions are unavailable.")
+	}
+	requiredMissing := listed && hostAnswersMissing(event.HostQuestions, response)
+	if response == nil {
+		if listed && !hostQuestionsRequireAnswers(event.HostQuestions) {
+			return rsvpRejection{}
+		}
+		return rsvpRejection{
+			kind:      rsvpHostQuestions,
+			message:   "The host requires answers before this RSVP.",
+			questions: cloneHostQuestions(event.HostQuestions),
+		}
+	}
+	if response.QuestionnaireVersion != event.QuestionnaireVersions.Length-1 {
+		return rsvpRejection{kind: rsvpQuestionnaireInputError}
+	}
+	if requiredMissing || listed && !hostAnswersAllowed(event.HostQuestions, response) {
+		if requiredMissing {
+			return rsvpRejection{
+				kind:      rsvpHostQuestions,
+				message:   "The host requires answers before this RSVP.",
+				questions: cloneHostQuestions(event.HostQuestions),
+			}
+		}
+		return rsvpRejection{kind: rsvpQuestionnaireInputError}
+	}
+	return rsvpRejection{}
+}
+
+func hostQuestionsRequireAnswers(questions []remote.HostQuestion) bool {
+	for _, question := range questions {
+		if question.Required {
+			return true
+		}
+	}
+	return false
+}
+
+func hostAnswersMissing(
+	questions []remote.HostQuestion,
+	response *questionnaireInput,
+) bool {
+	if !hostQuestionsRequireAnswers(questions) {
+		return false
+	}
+	if response == nil {
+		return true
+	}
+	for _, question := range questions {
+		if !question.Required {
+			continue
+		}
+		if strings.TrimSpace(response.Answers[question.ID]) == "" {
+			return true
+		}
+	}
+	return false
+}
+
+func hostAnswersAllowed(
+	questions []remote.HostQuestion,
+	response *questionnaireInput,
+) bool {
+	if response == nil {
+		return true
+	}
+	known := map[string]remote.HostQuestion{}
+	for _, question := range questions {
+		known[question.ID] = question
+	}
+	for id, answer := range response.Answers {
+		question, ok := known[id]
+		if !ok {
+			return false
+		}
+		if hostQuestionSelect(question) && !slicesContains(question.Options, answer) {
+			return false
+		}
+	}
+	return true
+}
+
+func hostQuestionSelect(question remote.HostQuestion) bool {
+	switch strings.ToLower(question.Type) {
+	case "select", "dropdown":
+		return len(question.Options) > 0
+	default:
+		return false
+	}
+}
+
+func slicesContains(values []string, want string) bool {
+	for _, value := range values {
+		if value == want {
+			return true
+		}
+	}
+	return false
+}
+
+func cloneHostQuestions(source []remote.HostQuestion) []remote.HostQuestion {
+	if len(source) == 0 {
+		return nil
+	}
+	cloned := make([]remote.HostQuestion, len(source))
+	copy(cloned, source)
+	return cloned
 }
 
 func honorSystemSuggestion(ticketing remote.TicketingField) bool {
@@ -472,6 +633,10 @@ func rsvpCompatibilityFailure(
 		return rsvpMaybeConflict(command, "MAYBE_NOT_ALLOWED", "The host has disabled Maybe for this event.", pretty)
 	case rsvpMaybeInviteRequired:
 		return rsvpMaybeConflict(command, "MAYBE_INVITE_REQUIRED", "Maybe requires an existing guest record for this event.", pretty)
+	case rsvpWaitlistOnly:
+		return rsvpMaybeConflict(command, "RSVP_WAITLIST_ONLY", rejection.message, pretty)
+	case rsvpHostQuestions:
+		return rsvpHostQuestionsFailure(command, rejection, pretty)
 	case rsvpStateError:
 		details := map[string]any{}
 		if rejection.property != "" {
@@ -497,6 +662,33 @@ func rsvpCompatibilityFailure(
 	default:
 		return rsvpProtocolChangedFailure(command, pretty)
 	}
+}
+
+func rsvpHostQuestionsFailure(command string, rejection rsvpRejection, pretty bool) Result {
+	questions := make([]map[string]any, 0, len(rejection.questions))
+	for _, question := range rejection.questions {
+		item := map[string]any{
+			"id":       question.ID,
+			"prompt":   question.Prompt,
+			"required": question.Required,
+		}
+		if question.Type != "" {
+			item["type"] = question.Type
+		}
+		if len(question.Options) > 0 {
+			item["options"] = question.Options
+		}
+		questions = append(questions, item)
+	}
+	result := failure(command, 6, errorBody{
+		Type:      "state.conflict",
+		Code:      "RSVP_HOST_QUESTIONS_REQUIRED",
+		Message:   rejection.message,
+		Retryable: false,
+		Details:   map[string]any{"questions": questions},
+	}, pretty)
+	result.Stderr = "partiful: " + rejection.message + "\n"
+	return result
 }
 
 func rsvpMaybeConflict(command, code, message string, pretty bool) Result {
