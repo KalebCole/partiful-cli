@@ -417,11 +417,15 @@ func TestExecuteRSVPSetUpdatesReviewedGuestOnceAndReturnsOnlySubmittedIntent(t *
 				t,
 				request,
 				"addGuest",
-				`{"data":{"params":{"eventId":"event-example","rsvp":{"name":"Example Attendee","count":2,"plusOnes":[{"name":"Guest One"}],"status":"GOING","guestId":"`+privateGuestID+`","timezone":"America/Los_Angeles","questionnaireResponse":{"questionnaireVersion":1,"answers":{"question-example":"Answer"}},"shouldFollowOrgs":false}},"amplitudeDeviceId":"MDEyMzQ1Njc4OWFiY2RlZg"}}`,
+				webAddGuestBody("event-example", webRSVPFields{
+					name: "Example Attendee", count: 2, plusOnes: `[{"name":"Guest One"}]`,
+					status: "GOING", guestID: privateGuestID, timezone: "America/Los_Angeles",
+					questionnaire: `{"questionnaireVersion":1,"answers":{"question-example":"Answer"}}`,
+				}),
 			)
 			return jsonResponse(
 				http.StatusOK,
-				`{"result":{"data":{"privateUnclaimed":"must-not-be-returned"}}}`,
+				addGuestCompletion(privateGuestID, "GOING", `"privateUnclaimed":"must-not-be-returned"`),
 			), nil
 		default:
 			t.Fatalf("unexpected post-write request %d: %s", call, request.URL)
@@ -508,8 +512,10 @@ func TestExecuteRSVPSetSubmitsMaybeForExistingInvite(t *testing.T) {
 				return jsonResponse(http.StatusNotFound, `{"error":{"status":"NOT_FOUND"}}`), nil
 			}
 			assertRSVPRequest(t, request, "addGuest",
-				`{"data":{"params":{"eventId":"event-example","rsvp":{"name":"Fixture Attendee","count":1,"plusOnes":[],"message":null,"emailInvitationId":null,"shouldFollowOrgs":false,"status":"MAYBE","guestId":"fixture-guest","timezone":"America/Los_Angeles","password":null}},"client":"web","amplitudeDeviceId":"MDEyMzQ1Njc4OWFiY2RlZg","amplitudeSessionId":`+
-					strconv.FormatInt(1_786_492_800_000, 10)+`,"userId":"private-account"}}`)
+				webAddGuestBody("event-example", webRSVPFields{
+					name: "Fixture Attendee", count: 1, status: "MAYBE",
+					guestID: "fixture-guest", timezone: "America/Los_Angeles",
+				}))
 			return jsonResponse(http.StatusOK, `{"result":{"data":{
 				"isNew":false,"previousStatus":"SENT","invitedCommunityCount":0,
 				"id":"fixture-guest","name":"Fixture Attendee","status":"MAYBE","count":1,
@@ -632,9 +638,11 @@ func TestExecuteRSVPSetAcceptsStructuredDeclineAndRequiresNoCompletionFields(t *
 				t,
 				request,
 				"addGuest",
-				`{"data":{"params":{"eventId":"event-example","rsvp":{"name":"Example","count":1,"plusOnes":[],"status":"DECLINED","timezone":"America/Los_Angeles","shouldFollowOrgs":false}},"amplitudeDeviceId":"MDEyMzQ1Njc4OWFiY2RlZg"}}`,
+				webAddGuestBody("event-example", webRSVPFields{
+					name: "Example", count: 1, status: "DECLINED", timezone: "America/Los_Angeles",
+				}),
 			)
-			return jsonResponse(http.StatusOK, `{"result":{"data":null}}`), nil
+			return jsonResponse(http.StatusOK, addGuestCompletion("created-guest", "DECLINED")), nil
 		default:
 			t.Fatalf("unexpected request %d: %s", call, request.URL)
 			return nil, nil
@@ -852,6 +860,14 @@ func TestExecuteRSVPSetEnforcesReviewedEventAndGuestCompatibility(t *testing.T) 
 		"--plus-one", "Guest",
 		"--timezone", "America/Los_Angeles",
 	}
+	notGoing := []string{
+		"rsvp", "set", "event-example",
+		"--status", "not-going",
+		"--display-name", "Example",
+		"--party-size", "1",
+		"--timezone", "America/Los_Angeles",
+	}
+	interested := []string{"rsvp", "set", "event-example", "--status", "interested"}
 	cases := []struct {
 		name        string
 		change      func(map[string]any)
@@ -950,10 +966,52 @@ func TestExecuteRSVPSetEnforcesReviewedEventAndGuestCompatibility(t *testing.T) 
 			property:    "passwordProtected",
 		},
 		{
-			name: "at capacity does not invent waitlist",
+			name: "full waitlist does not accept going",
 			change: func(event map[string]any) {
 				event["atCapacity"] = true
 				event["enableWaitlist"] = true
+			},
+			failureType: "state.conflict",
+			code:        "RSVP_WAITLIST_ONLY",
+			message:     "This event is full and only offers a waitlist. Going and declining are not available.",
+		},
+		{
+			name: "waitlist blocks maybe",
+			change: func(event map[string]any) {
+				event["atCapacity"] = true
+				event["enableWaitlist"] = true
+			},
+			argv:        interested,
+			failureType: "state.conflict",
+			code:        "RSVP_WAITLIST_ONLY",
+			message:     "This event is full and only offers a waitlist. Going and declining are not available.",
+		},
+		{
+			name: "waitlist blocks decline",
+			change: func(event map[string]any) {
+				event["atCapacity"] = true
+				event["enableWaitlist"] = true
+			},
+			argv:        notGoing,
+			failureType: "state.conflict",
+			code:        "RSVP_WAITLIST_ONLY",
+			message:     "This event is full and only offers a waitlist. Going and declining are not available.",
+		},
+		{
+			name: "waitlist count blocks before capacity",
+			change: func(event map[string]any) {
+				event["enableWaitlist"] = true
+				event["waitlistGuestCount"] = 2
+			},
+			failureType: "state.conflict",
+			code:        "RSVP_WAITLIST_ONLY",
+			message:     "This event is full and only offers a waitlist. Going and declining are not available.",
+		},
+		{
+			name: "at capacity without waitlist",
+			change: func(event map[string]any) {
+				event["atCapacity"] = true
+				event["enableWaitlist"] = false
 			},
 			failureType: "state.conflict",
 			code:        "RSVP_EVENT_UNSUPPORTED",
@@ -1019,8 +1077,9 @@ func TestExecuteRSVPSetEnforcesReviewedEventAndGuestCompatibility(t *testing.T) 
 				event["questionnaireEnabled"] = true
 				event["questionnaireVersions"] = []any{map[string]any{}}
 			},
-			failureType: "input.invalid",
-			code:        "QUESTIONNAIRE_RESPONSE_INVALID",
+			failureType: "state.conflict",
+			code:        "RSVP_HOST_QUESTIONS_REQUIRED",
+			message:     "The host requires answers before this RSVP.",
 		},
 		{
 			name: "optional chip-in does not hide a missing questionnaire",
@@ -1033,8 +1092,9 @@ func TestExecuteRSVPSetEnforcesReviewedEventAndGuestCompatibility(t *testing.T) 
 					"price": 5,
 				}
 			},
-			failureType: "input.invalid",
-			code:        "QUESTIONNAIRE_RESPONSE_INVALID",
+			failureType: "state.conflict",
+			code:        "RSVP_HOST_QUESTIONS_REQUIRED",
+			message:     "The host requires answers before this RSVP.",
 		},
 		{
 			name: "questionnaire versions unavailable",
@@ -1260,10 +1320,16 @@ func TestExecuteRSVPSetAllowsOptionalChipInWithoutPaymentOrTickets(t *testing.T)
 			switch testCase.name {
 			case "typed optional chip-in":
 				intent = "going"
-				wire = `{"data":{"params":{"eventId":"event-example","rsvp":{"name":"Example","count":1,"plusOnes":[],"status":"GOING","guestId":"private-guest","timezone":"America/Los_Angeles","shouldFollowOrgs":false,"ticketPaid":true}},"amplitudeDeviceId":"MDEyMzQ1Njc4OWFiY2RlZg"}}`
+				wire = webAddGuestBody("event-example", webRSVPFields{
+					name: "Example", count: 1, status: "GOING", guestID: "private-guest",
+					timezone: "America/Los_Angeles", ticketPaid: true,
+				})
 			case "optional chip-in decline omits ticketPaid", "required chip-in still allows a decline":
 				intent = "not-going"
-				wire = `{"data":{"params":{"eventId":"event-example","rsvp":{"name":"Example","count":1,"plusOnes":[],"status":"DECLINED","guestId":"private-guest","timezone":"America/Los_Angeles","shouldFollowOrgs":false}},"amplitudeDeviceId":"MDEyMzQ1Njc4OWFiY2RlZg"}}`
+				wire = webAddGuestBody("event-example", webRSVPFields{
+					name: "Example", count: 1, status: "DECLINED", guestID: "private-guest",
+					timezone: "America/Los_Angeles",
+				})
 			default:
 				return
 			}
@@ -1277,7 +1343,11 @@ func TestExecuteRSVPSetAllowsOptionalChipInWithoutPaymentOrTickets(t *testing.T)
 					return jsonResponse(http.StatusOK, `{"result":{"data":{"currentGuest":{"id":"private-guest","status":"SENT","count":1,"name":"Example"}}}}`), nil
 				case 3:
 					assertRSVPRequest(t, request, "addGuest", wire)
-					return jsonResponse(http.StatusOK, `{"result":{"data":{}}}`), nil
+					status := "DECLINED"
+					if intent == "going" {
+						status = "GOING"
+					}
+					return jsonResponse(http.StatusOK, addGuestCompletion("private-guest", status)), nil
 				default:
 					t.Fatalf("unexpected request %d", appliedCalls)
 					return nil, nil
@@ -1382,6 +1452,82 @@ func TestExecuteRSVPSetMakesOneAttemptOnUncertainOrMalformedCompletion(t *testin
 				t.Fatal("uncertain result exposed private transport details")
 			}
 		})
+	}
+}
+
+func TestExecuteRSVPSetSurfacesHostQuestionsAndKeepsDeclineOffWaitlist(t *testing.T) {
+	questions := []any{map[string]any{
+		"id": "meal", "text": "Meal", "required": true, "type": "select",
+		"options": []any{"Vegetarian", "Chicken"},
+	}}
+	event := compatibleRSVPEvent()
+	event["questionnaireEnabled"] = true
+	event["questionnaireVersions"] = []any{map[string]any{"questions": questions}}
+	dependencies := rsvpTestDependencies(&memoryFilesystem{files: map[string][]byte{
+		rsvpCredentialsPath: []byte(rsvpCredentials),
+	}})
+	dependencies.HTTP = scriptedHTTP{do: func(request *http.Request) (*http.Response, error) {
+		switch request.URL.Path {
+		case "/getEventInfo":
+			return jsonResponse(http.StatusOK, rsvpEventResponse(t, event)), nil
+		case "/getCurrentGuest":
+			return jsonResponse(http.StatusOK, maybeInviteResponse), nil
+		default:
+			t.Fatalf("host questions dispatched %s", request.URL)
+			return nil, nil
+		}
+	}}
+	missing := executeChecked(t, context.Background(), app.Request{Argv: []string{
+		"rsvp", "set", "event-example", "--status", "interested",
+	}}, dependencies)
+	if missing.ExitCode != 6 ||
+		!strings.Contains(missing.Stdout, `"code":"RSVP_HOST_QUESTIONS_REQUIRED"`) ||
+		!strings.Contains(missing.Stdout, `"prompt":"Meal"`) ||
+		!strings.Contains(missing.Stdout, `"options":["Vegetarian","Chicken"]`) ||
+		!strings.Contains(missing.Stdout, `"required":true`) {
+		t.Fatalf("missing answers = %#v, want listed host questions", missing)
+	}
+
+	answered := executeChecked(t, context.Background(), app.Request{Argv: []string{
+		"rsvp", "set", "event-example", "--status", "interested",
+		"--questionnaire-response",
+		`{"questionnaireVersion":0,"answers":{"meal":"Vegetarian"}}`,
+		"--dry-run",
+	}}, dependencies)
+	if answered.ExitCode != 0 ||
+		!strings.Contains(answered.Stdout, `"status":"MAYBE"`) ||
+		!strings.Contains(answered.Stdout, `"questionnaireVersion":0`) ||
+		!strings.Contains(answered.Stdout, `"meal":"Vegetarian"`) {
+		t.Fatalf("answered preview = %#v, want Maybe preview with caller-supplied answers", answered)
+	}
+
+	full := compatibleRSVPEvent()
+	full["atCapacity"] = true
+	full["enableWaitlist"] = true
+	dependencies.HTTP = scriptedHTTP{do: func(request *http.Request) (*http.Response, error) {
+		switch request.URL.Path {
+		case "/getEventInfo":
+			return jsonResponse(http.StatusOK, rsvpEventResponse(t, full)), nil
+		case "/getCurrentGuest":
+			return jsonResponse(http.StatusOK, `{"result":{"data":{"currentGuest":{"id":"fixture-guest","name":"Fixture Attendee","status":"GOING","count":1}}}}`), nil
+		case "/addGuest":
+			assertRSVPRequest(t, request, "addGuest", webAddGuestBody("event-example", webRSVPFields{
+				name: "Example", count: 1, status: "DECLINED", guestID: "fixture-guest",
+				timezone: "America/Los_Angeles",
+			}))
+			return jsonResponse(http.StatusOK, addGuestCompletion("fixture-guest", "DECLINED")), nil
+		default:
+			t.Fatalf("unexpected %s", request.URL)
+			return nil, nil
+		}
+	}}
+	declined := executeChecked(t, context.Background(), app.Request{Argv: []string{
+		"rsvp", "set", "event-example", "--status", "not-going",
+		"--display-name", "Example", "--party-size", "1", "--timezone", "America/Los_Angeles",
+	}}, dependencies)
+	if declined.ExitCode != 0 ||
+		!strings.Contains(declined.Stdout, `"intent":"not-going"`) {
+		t.Fatalf("going guest decline = %#v, want DECLINED distinct from waitlist removal", declined)
 	}
 }
 
@@ -1553,6 +1699,44 @@ func rsvpTestDependencies(files *memoryFilesystem) app.Dependencies {
 		},
 		AuthRandom: strings.NewReader(strings.Repeat("0123456789abcdef", 8)),
 	}
+}
+
+type webRSVPFields struct {
+	name          string
+	count         int
+	plusOnes      string
+	status        string
+	guestID       string
+	timezone      string
+	questionnaire string
+	ticketPaid    bool
+}
+
+func webAddGuestBody(eventID string, fields webRSVPFields) string {
+	plusOnes := fields.plusOnes
+	if plusOnes == "" {
+		plusOnes = "[]"
+	}
+	guest := ""
+	if fields.guestID != "" {
+		guest = `,"guestId":"` + fields.guestID + `"`
+	}
+	extra := ""
+	if fields.questionnaire != "" {
+		extra += `,"questionnaireResponse":` + fields.questionnaire
+	}
+	if fields.ticketPaid {
+		extra += `,"ticketPaid":true`
+	}
+	return `{"data":{"params":{"eventId":"` + eventID + `","rsvp":{"_discoverSource":null,"name":"` + fields.name + `","count":` + strconv.Itoa(fields.count) + `,"plusOnes":` + plusOnes + `,"message":null,"emailInvitationId":null,"shouldFollowOrgs":false,"status":"` + fields.status + `"` + guest + `,"timezone":"` + fields.timezone + `","password":null` + extra + `}},"client":"web","amplitudeDeviceId":"MDEyMzQ1Njc4OWFiY2RlZg","amplitudeSessionId":1786492800000,"userId":"private-account"}}`
+}
+
+func addGuestCompletion(id, status string, extra ...string) string {
+	tail := ""
+	if len(extra) > 0 && extra[0] != "" {
+		tail = "," + extra[0]
+	}
+	return `{"result":{"data":{"isNew":false,"id":"` + id + `","status":"` + status + `"` + tail + `}}}`
 }
 
 func assertRSVPRequest(t *testing.T, request *http.Request, operation, body string) {

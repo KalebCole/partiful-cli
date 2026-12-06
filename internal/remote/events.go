@@ -10,6 +10,7 @@ import (
 	"io"
 	"mime"
 	"net/http"
+	"strings"
 	"unicode/utf8"
 )
 
@@ -99,6 +100,27 @@ type EventSafeguards struct {
 	MaxCapacity           IntegerField   `json:"maxCapacity"`
 	RemainingCapacity     IntegerField   `json:"remainingCapacity"`
 	EnableWaitlist        BooleanField   `json:"enableWaitlist"`
+	WaitlistGuestCount    IntegerField   `json:"waitlistGuestCount"`
+	// HostQuestionsState is absent, listed, or unreadable. Listed questions
+	// come from the latest questionnaire version the web RSVP step shows.
+	HostQuestionsState string         `json:"-"`
+	HostQuestions      []HostQuestion `json:"-"`
+}
+
+const (
+	HostQuestionsAbsent     = "absent"
+	HostQuestionsListed     = "listed"
+	HostQuestionsUnreadable = "unreadable"
+)
+
+// HostQuestion is one "Questions from the hosts" prompt. Options are the
+// dropdown values when the web form renders a select.
+type HostQuestion struct {
+	ID       string
+	Prompt   string
+	Required bool
+	Type     string
+	Options  []string
 }
 
 type EventCatalog struct {
@@ -550,6 +572,10 @@ func decodeEventSafeguards(
 	}
 	password := eventUntypedPresence(object, "password")
 	passwordProtected := eventUntypedPresence(object, "passwordProtected")
+	questionState, hostQuestions := decodeHostQuestions(
+		object["questionnaireVersions"],
+		questionnaireVersions,
+	)
 	return EventSafeguards{
 		RSVPsEnabled:          rsvpsEnabled,
 		DisableMaybe:          disableMaybe,
@@ -565,7 +591,137 @@ func decodeEventSafeguards(
 		MaxCapacity:           maxCapacity,
 		RemainingCapacity:     remainingCapacity,
 		EnableWaitlist:        enableWaitlist,
+		WaitlistGuestCount:    eventLenientInteger(object, "waitlistGuestCount"),
+		HostQuestionsState:    questionState,
+		HostQuestions:         hostQuestions,
 	}, nil
+}
+
+func eventLenientInteger(
+	object map[string]json.RawMessage,
+	name string,
+) IntegerField {
+	field, err := eventIntegerField(object, name, true)
+	if err != nil {
+		return IntegerField{State: FieldAbsent}
+	}
+	return field
+}
+
+func decodeHostQuestions(
+	raw json.RawMessage,
+	versions ArrayField,
+) (string, []HostQuestion) {
+	if versions.State != FieldValue || versions.Length == 0 {
+		return HostQuestionsAbsent, nil
+	}
+	var items []json.RawMessage
+	if json.Unmarshal(raw, &items) != nil || len(items) == 0 {
+		return HostQuestionsUnreadable, nil
+	}
+	version, err := decodeEventObject(items[len(items)-1])
+	if err != nil {
+		return HostQuestionsUnreadable, nil
+	}
+	rawQuestions, ok := version["questions"]
+	if !ok || bytes.Equal(bytes.TrimSpace(rawQuestions), []byte("null")) {
+		return HostQuestionsUnreadable, nil
+	}
+	var questionsRaw []json.RawMessage
+	if json.Unmarshal(rawQuestions, &questionsRaw) != nil {
+		return HostQuestionsUnreadable, nil
+	}
+	if len(questionsRaw) == 0 {
+		return HostQuestionsListed, []HostQuestion{}
+	}
+	questions := make([]HostQuestion, 0, len(questionsRaw))
+	for _, rawQuestion := range questionsRaw {
+		question, ok := decodeHostQuestion(rawQuestion)
+		if !ok {
+			return HostQuestionsUnreadable, nil
+		}
+		questions = append(questions, question)
+	}
+	return HostQuestionsListed, questions
+}
+
+func decodeHostQuestion(raw json.RawMessage) (HostQuestion, bool) {
+	object, err := decodeEventObject(raw)
+	if err != nil {
+		return HostQuestion{}, false
+	}
+	id, idPresent, err := eventStringField(object, "id", false)
+	if err != nil || !idPresent || strings.TrimSpace(*id) == "" {
+		return HostQuestion{}, false
+	}
+	prompt, promptPresent, err := eventStringField(object, "text", false)
+	if err != nil || !promptPresent || strings.TrimSpace(*prompt) == "" {
+		return HostQuestion{}, false
+	}
+	question := HostQuestion{ID: *id, Prompt: *prompt}
+	if required, err := eventBooleanField(object, "required", false); err != nil {
+		return HostQuestion{}, false
+	} else if required.State == FieldValue {
+		question.Required = required.Value
+	}
+	if kind, present, err := eventStringField(object, "type", false); err != nil {
+		return HostQuestion{}, false
+	} else if present {
+		question.Type = *kind
+	}
+	options, ok := decodeHostQuestionOptions(object["options"])
+	if !ok {
+		return HostQuestion{}, false
+	}
+	question.Options = options
+	return question, true
+}
+
+func decodeHostQuestionOptions(raw json.RawMessage) ([]string, bool) {
+	if len(raw) == 0 || bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
+		return nil, true
+	}
+	var values []json.RawMessage
+	if json.Unmarshal(raw, &values) != nil {
+		return nil, false
+	}
+	options := make([]string, 0, len(values))
+	for _, value := range values {
+		if bytes.Equal(bytes.TrimSpace(value), []byte("null")) {
+			return nil, false
+		}
+		var text string
+		if json.Unmarshal(value, &text) == nil {
+			if strings.TrimSpace(text) == "" {
+				return nil, false
+			}
+			options = append(options, text)
+			continue
+		}
+		object, err := decodeEventObject(value)
+		if err != nil {
+			return nil, false
+		}
+		label, ok := hostQuestionOptionLabel(object)
+		if !ok {
+			return nil, false
+		}
+		options = append(options, label)
+	}
+	return options, true
+}
+
+func hostQuestionOptionLabel(object map[string]json.RawMessage) (string, bool) {
+	for _, name := range []string{"value", "text", "label"} {
+		label, present, err := eventStringField(object, name, false)
+		if err != nil {
+			return "", false
+		}
+		if present && strings.TrimSpace(*label) != "" {
+			return *label, true
+		}
+	}
+	return "", false
 }
 
 func eventBooleanField(

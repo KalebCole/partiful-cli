@@ -175,7 +175,9 @@ func TestRemoteCallsMatchOpenAPI(t *testing.T) {
 		"firestorePatchEvent": func() {
 			_ = client.FirestorePatchEvent(ctx, "test-token", "event-example", []string{"title"}, FirestoreWriteDocument{})
 		},
-		"addGuest": func() { _ = client.AddGuest(ctx, "test-token", "test-device", AddGuestParams{}) },
+		"addGuest": func() {
+			_ = client.AddGuest(ctx, "test-token", "test-device", "test-user", 1, AddGuestParams{})
+		},
 		"addInvitedGuestsAsHost": func() {
 			_ = client.InviteGuestsAsHost(ctx, "test-token", "test-user", "test-device", InviteGuestsAsHostParams{})
 		},

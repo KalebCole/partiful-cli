@@ -12,6 +12,20 @@ partiful rsvp set <event-id> --status not-going   --display-name "Example"   --p
 
 `--status interested` submits Maybe for an existing guest record. If the host
 has disabled Maybe, the command returns `MAYBE_NOT_ALLOWED` before submitting.
+A full event that only offers a waitlist returns `RSVP_WAITLIST_ONLY` for
+going, not-going, and interested. An existing Going guest can still change
+that RSVP, including declining. Declining sends `DECLINED` through `addGuest`
+and does not remove the guest.
+
+Host questions ("Questions from the hosts") shown after Maybe or Going are
+returned as `RSVP_HOST_QUESTIONS_REQUIRED`, including each prompt and dropdown
+options. Pass the answers with `--questionnaire-response`:
+
+```bash
+partiful rsvp set <event-id> --status going \
+  --display-name "Example" --party-size 1 --timezone America/Los_Angeles \
+  --questionnaire-response '{"questionnaireVersion":0,"answers":{"meal":"Vegetarian"}}'
+```
 
 Add `--dry-run` to `rsvp set` for a redacted normalized request preview.
 Without `--dry-run`, the command performs current event and guest checks, then

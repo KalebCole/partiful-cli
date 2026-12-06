@@ -519,7 +519,7 @@ var commandCatalog = []commandDefinition{
 			{Name: "--plus-one", Description: "Named plus one; this flag can repeat.", TakesValue: true},
 			{Name: "--message", Description: "Optional RSVP message.", TakesValue: true},
 			{Name: "--timezone", Description: "IANA timezone.", TakesValue: true},
-			{Name: "--questionnaire-response", Description: "Questionnaire response JSON.", TakesValue: true},
+			{Name: "--questionnaire-response", Description: "Host question answers JSON: {questionnaireVersion, answers}.", TakesValue: true},
 		}, mutationFlagDefinitions()...),
 		inputSchema:   rsvpSetInputSchema(),
 		successSchema: rsvpSetSuccessSchema(),
