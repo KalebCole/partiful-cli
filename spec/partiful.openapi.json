@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Partiful remote API contract",
-    "version": "2026-12-06.1",
+    "version": "2026-12-11.1",
     "description": "Single source of truth for Partiful remote calls and wire shapes. Partiful has no public API. Each operation records dated provenance in x-evidence; unobserved responses remain unknown. Evidence status observed includes inspected first-party assets and official protocols, not just live traffic; the source note distinguishes them."
   },
   "servers": [
@@ -1456,7 +1456,7 @@
         },
         "responses": {
           "200": {
-            "description": "Firebase callable completion, including an observed MAYBE update for an existing guest. The response alone does not establish persisted business state.",
+            "description": "Firebase callable completion for an RSVP or event application. The response alone does not establish persisted business state.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1476,8 +1476,8 @@
         ],
         "x-evidence": {
           "status": "observed",
-          "date": "2026-12-06",
-          "source": "Request: current-first-party-public-asset-research (docs/research/2026-08-12-rsvp-mapping-public-assets.md#addguest-request). Response: current-first-party-public-asset-research (docs/research/2026-08-12-rsvp-mapping-public-assets.md#addguest-completion). Status: official-protocol-specification (docs/research/2026-08-10-contract-evidence-sources.md#official-firebase-callable-protocol). Client completion or protocol evidence does not establish persisted business state, delivery, or unobserved failure mappings. PR #245 reports inspection of public event payloads and the first-party RSVP flow: optional chip-in (mode optional, type chip_in or absent) uses addGuest, with ticketPaid true for GOING even when external payment is skipped; DECLINED omits ticketPaid, including required chip-in. This provenance note records that report during the 2026-11-12 review, not a new live observation. Offline chip-in fixtures cover these mappings. Standard ticket sales remain unsupported. A redacted first-party browser capture on 2026-12-06 (docs/research/2026-12-06-rsvp-write-observation.md) shows Going, Maybe, and Declined as one addGuest POST with client web, analytics IDs, userId, explicit null _discoverSource, message, emailInvitationId, and password, and guestId for an existing guest. The HTTP 200 result.data object includes the same id and the submitted status. Create-mode requests and server error bodies were not observed."
+          "date": "2026-12-11",
+          "source": "Request: current-first-party-public-asset-research (docs/research/2026-08-12-rsvp-mapping-public-assets.md#addguest-request). Response: current-first-party-public-asset-research (docs/research/2026-08-12-rsvp-mapping-public-assets.md#addguest-completion). Status: official-protocol-specification (docs/research/2026-08-10-contract-evidence-sources.md#official-firebase-callable-protocol). Client completion or protocol evidence does not establish persisted business state, delivery, or unobserved failure mappings. PR #245 reports inspection of public event payloads and the first-party RSVP flow: optional chip-in (mode optional, type chip_in or absent) uses addGuest, with ticketPaid true for GOING even when external payment is skipped; DECLINED omits ticketPaid, including required chip-in. This provenance note records that report during the 2026-11-12 review, not a new live observation. Offline chip-in fixtures cover these mappings. Standard ticket sales remain unsupported. A redacted first-party browser capture on 2026-12-06 (docs/research/2026-12-06-rsvp-write-observation.md) shows Going, Maybe, and Declined as one addGuest POST with client web, analytics IDs, userId, explicit null _discoverSource, message, emailInvitationId, and password, and guestId for an existing guest. The HTTP 200 result.data object includes the same id and the submitted status. Create-mode requests and server error bodies were not observed in that capture. First-party public assets inspected on 2026-12-11 show the APPLY action sends PENDING_APPROVAL via addGuest and uses the latest questionnaire version and answers by question ID. The user reported HTTP 200 after applying; no application HAR, exact completion body, or persisted state was available. See docs/research/2026-12-11-rsvp-apply-public-assets.md."
         }
       }
     },
@@ -2869,7 +2869,8 @@
             "enum": [
               "GOING",
               "MAYBE",
-              "DECLINED"
+              "DECLINED",
+              "PENDING_APPROVAL"
             ]
           },
           "guestId": {
@@ -2933,7 +2934,7 @@
             ],
             "properties": {
               "data": {
-                "description": "Observed Going, Maybe, and Declined updates return an object with id and status equal to the submitted RSVP. Other properties are not required."
+                "description": "Observed Going, Maybe, and Declined updates return an object with id and status equal to the submitted RSVP. Application completion fields are not captured; the CLI requires the same id/status consistency before reporting submission. Other properties are unclaimed."
               }
             },
             "additionalProperties": true

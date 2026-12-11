@@ -74,13 +74,15 @@ const (
 )
 
 type rsvpRejection struct {
-	kind      rsvpCompatibilityError
-	message   string
-	property  string
-	questions []remote.HostQuestion
+	kind                 rsvpCompatibilityError
+	message              string
+	property             string
+	questions            []remote.HostQuestion
+	questionnaireVersion *int
+	missingQuestionIDs   []string
 }
 
-func executeRSVPSet(
+func executeRSVPWrite(
 	ctx context.Context,
 	request Request,
 	definition commandDefinition,
@@ -89,7 +91,7 @@ func executeRSVPSet(
 	execution mutationExecution,
 	pretty bool,
 ) Result {
-	options, inputError := parseRSVPSetOptions(
+	options, inputError := parseRSVPWriteOptions(
 		request,
 		definition,
 		argv,
@@ -130,8 +132,18 @@ func executeRSVPSet(
 		}
 	}
 	isMaybe := options.Input.Intent == "interested"
+	isApply := options.Input.Intent == "apply"
 	if isMaybe && event.Safeguards.DisableMaybe.Value {
 		return rsvpCompatibilityFailure(definition.path, rsvpRejection{kind: rsvpMaybeNotAllowed}, pretty)
+	}
+	if isApply {
+		if event.Status != nil && *event.Status != "PUBLISHED" {
+			rejection := rsvpStateRejection("status", "The event is not open for applications.")
+			return rsvpCompatibilityFailure(definition.path, rejection, pretty)
+		}
+		if options.Input.AddGuest.Timezone == "" {
+			options.Input.AddGuest.Timezone = rsvpEventTimezone(event)
+		}
 	}
 	currentGuest, err := client.GetCurrentGuest(
 		ctx,
@@ -145,7 +157,7 @@ func executeRSVPSet(
 		}
 		return rsvpProtocolChangedFailure(definition.path, pretty)
 	}
-	privateCurrentGuest, rejection := normalizeRSVPCurrentGuest(currentGuest, isMaybe)
+	privateCurrentGuest, rejection := normalizeRSVPCurrentGuest(currentGuest, isMaybe || isApply)
 	if rejection.kind != 0 {
 		return rsvpCompatibilityFailure(definition.path, rejection, pretty)
 	}
@@ -200,9 +212,24 @@ func executeRSVPSet(
 
 func publicRSVPPreviewRequest(params remote.AddGuestParams) rsvpPreviewAddGuestRequest {
 	name := params.RSVP.Name
+	plusOnes := params.RSVP.PlusOnes
+	questionnaire := params.RSVP.QuestionnaireResponse
 	if params.RSVP.Status == "MAYBE" {
 		// The name came from the private guest read, rather than user input.
 		name = ""
+	}
+	if params.RSVP.Status == "PENDING_APPROVAL" {
+		name = "<redacted>"
+		plusOnes = make([]remote.NamedPlusOne, len(plusOnes))
+		for index := range plusOnes {
+			plusOnes[index].Name = "<redacted>"
+		}
+		if questionnaire != nil {
+			questionnaire = &remote.QuestionnaireResponse{
+				QuestionnaireVersion: questionnaire.QuestionnaireVersion,
+				Answers:              redactedRSVPAnswers(questionnaire.Answers),
+			}
+		}
 	}
 	var guestID *string
 	if params.RSVP.GuestID != nil {
@@ -214,12 +241,12 @@ func publicRSVPPreviewRequest(params remote.AddGuestParams) rsvpPreviewAddGuestR
 		RSVP: rsvpPreviewGuestDraft{
 			Name:                  name,
 			Count:                 params.RSVP.Count,
-			PlusOnes:              params.RSVP.PlusOnes,
+			PlusOnes:              plusOnes,
 			MessageProvided:       params.RSVP.Message != nil,
 			Status:                params.RSVP.Status,
 			GuestID:               guestID,
 			Timezone:              params.RSVP.Timezone,
-			QuestionnaireResponse: params.RSVP.QuestionnaireResponse,
+			QuestionnaireResponse: questionnaire,
 			ShouldFollowOrgs:      params.RSVP.ShouldFollowOrgs,
 			TicketPaid:            params.RSVP.TicketPaid,
 		},
@@ -251,10 +278,6 @@ func prepareRSVPRequest(
 		if rejection := validateHostQuestions(event.Safeguards, input.Questionnaire); rejection.kind != 0 {
 			return rsvpPreparedRequest{}, rejection
 		}
-		timezone := "UTC"
-		if event.Timezone != nil && *event.Timezone != "" && validRSVPTimezone(*event.Timezone) {
-			timezone = *event.Timezone
-		}
 		var questionnaire *remote.QuestionnaireResponse
 		if input.Questionnaire != nil {
 			questionnaire = &remote.QuestionnaireResponse{
@@ -273,7 +296,7 @@ func prepareRSVPRequest(
 					PlusOnes:              []remote.NamedPlusOne{},
 					Status:                "MAYBE",
 					GuestID:               guestID,
-					Timezone:              timezone,
+					Timezone:              rsvpEventTimezone(event),
 					QuestionnaireResponse: questionnaire,
 				},
 			},
@@ -292,8 +315,11 @@ func prepareRSVPRequest(
 		}
 	}
 	status := "GOING"
-	if input.Intent == "not-going" {
+	switch input.Intent {
+	case "not-going":
 		status = "DECLINED"
+	case "apply":
+		status = "PENDING_APPROVAL"
 	}
 	params := remote.AddGuestParams{
 		EventID: eventID,
@@ -319,7 +345,7 @@ func prepareRSVPRequest(
 
 func normalizeRSVPCurrentGuest(
 	current remote.CurrentGuest,
-	isMaybe bool,
+	skipCount bool,
 ) (rsvpPrivateCurrentGuest, rsvpRejection) {
 	if !current.Present {
 		return rsvpPrivateCurrentGuest{Marker: "absent"}, rsvpRejection{}
@@ -333,8 +359,8 @@ func normalizeRSVPCurrentGuest(
 	if strings.TrimSpace(current.ID) == "" || current.Status == "" {
 		return snapshot, rsvpRejection{kind: rsvpProtocolError}
 	}
-	if isMaybe {
-		// Maybe always sends count 1 and never uses the prior attendance count.
+	if skipCount {
+		// Neither Maybe nor an application uses the prior attendance count.
 		return snapshot, rsvpRejection{}
 	}
 	if current.Count == nil ||
@@ -383,9 +409,13 @@ func validateRSVPEvent(
 	if !event.RSVPsEnabled.Value {
 		return rsvpStateRejection("rsvpsEnabled", "The event has rsvpsEnabled turned off.")
 	}
-	if event.GuestAction.State == remote.FieldValue &&
-		event.GuestAction.Value == "APPLY" {
-		return rsvpStateRejection("guestAction", "The event guestAction does not support a direct RSVP.")
+	isApply := input.Intent == "apply"
+	requiresApplication := event.GuestAction.Value == "APPLY"
+	if isApply && !requiresApplication {
+		return rsvpStateRejection("guestAction", "This event does not accept applications. Use rsvp set for a direct RSVP.")
+	}
+	if requiresApplication && !isApply {
+		return rsvpStateRejection("guestAction", "The event guestAction does not support a direct RSVP. Use rsvp apply.")
 	}
 	if rejection := rsvpTicketingRejection(event.Ticketing, input.Intent); rejection.kind != 0 {
 		return rejection
@@ -408,6 +438,9 @@ func validateRSVPEvent(
 	if event.MaxCountPerGuest.State == remote.FieldValue &&
 		product.PartySize > event.MaxCountPerGuest.Value {
 		return rsvpStateRejection("maxCountPerGuest", "The party is larger than maxCountPerGuest.")
+	}
+	if isApply {
+		return validateApplication(event, current, product.QuestionnaireResponse)
 	}
 	if event.MaxCapacity.State == remote.FieldValue &&
 		event.RemainingCapacity.State != remote.FieldValue {
@@ -432,6 +465,42 @@ func validateRSVPEvent(
 		}
 	}
 	return rsvpRejection{}
+}
+
+func validateApplication(
+	event remote.EventSafeguards,
+	current rsvpPrivateCurrentGuest,
+	response *questionnaireInput,
+) rsvpRejection {
+	switch current.Status {
+	case "", "READY_TO_SEND", "SENDING", "SEND_ERROR", "DELIVERY_ERROR", "SENT", "INTERESTED", "WITHDRAWN":
+		// A new application can reuse an invite, interest or withdrawn record.
+	default:
+		return rsvpStateRejection("currentGuest", "The current guest status does not allow a new application.")
+	}
+	if event.HostQuestionsState == remote.HostQuestionsUnreadable ||
+		event.QuestionnaireEnabled.Value && event.HostQuestionsState != remote.HostQuestionsListed {
+		return rsvpStateRejection("questionnaireVersions", "The event questionnaire cannot be verified.")
+	}
+	rejection := validateHostQuestions(event, response)
+	if rejection.kind == rsvpHostQuestions {
+		version := event.QuestionnaireVersions.Length - 1
+		rejection.questionnaireVersion = &version
+		rejection.message = "Required host answers are missing. Complete the application questionnaire."
+		for _, question := range event.HostQuestions {
+			if question.Required && (response == nil || strings.TrimSpace(response.Answers[question.ID]) == "") {
+				rejection.missingQuestionIDs = append(rejection.missingQuestionIDs, question.ID)
+			}
+		}
+	}
+	return rejection
+}
+
+func rsvpEventTimezone(event remote.Event) string {
+	if event.Timezone != nil && *event.Timezone != "" && validRSVPTimezone(*event.Timezone) {
+		return *event.Timezone
+	}
+	return "UTC"
 }
 
 func rsvpWaitlistRejection(
@@ -598,7 +667,7 @@ func rsvpTicketingRejection(
 	case "", remote.TicketingOptionalChipIn:
 		return rsvpRejection{}
 	case remote.TicketingRequiredChipIn:
-		if intent == "going" {
+		if intent == "going" || intent == "apply" {
 			return rsvpStateRejection("ticketing", "The event requires a chip-in payment.")
 		}
 		return rsvpRejection{}
@@ -619,6 +688,14 @@ func cloneRSVPAnswers(source map[string]string) map[string]string {
 	result := make(map[string]string, len(source))
 	for key, value := range source {
 		result[key] = value
+	}
+	return result
+}
+
+func redactedRSVPAnswers(source map[string]string) map[string]string {
+	result := make(map[string]string, len(source))
+	for key := range source {
+		result[key] = "<redacted>"
 	}
 	return result
 }
@@ -680,12 +757,17 @@ func rsvpHostQuestionsFailure(command string, rejection rsvpRejection, pretty bo
 		}
 		questions = append(questions, item)
 	}
+	details := map[string]any{"questions": questions}
+	if rejection.questionnaireVersion != nil {
+		details["questionnaireVersion"] = *rejection.questionnaireVersion
+		details["missingQuestionIds"] = rejection.missingQuestionIDs
+	}
 	result := failure(command, 6, errorBody{
 		Type:      "state.conflict",
 		Code:      "RSVP_HOST_QUESTIONS_REQUIRED",
 		Message:   rejection.message,
 		Retryable: false,
-		Details:   map[string]any{"questions": questions},
+		Details:   details,
 	}, pretty)
 	result.Stderr = "partiful: " + rejection.message + "\n"
 	return result

@@ -62,6 +62,7 @@ check for authentication state.
 - `guests.list`
 - `posters.list`
 - `posters.search`
+- `rsvp.apply`
 - `rsvp.get`
 - `rsvp.set`
 - `schema`

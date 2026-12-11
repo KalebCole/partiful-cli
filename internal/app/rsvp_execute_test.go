@@ -935,7 +935,7 @@ func TestExecuteRSVPSetEnforcesReviewedEventAndGuestCompatibility(t *testing.T) 
 			},
 			failureType: "state.conflict",
 			code:        "RSVP_EVENT_UNSUPPORTED",
-			message:     "The event guestAction does not support a direct RSVP.",
+			message:     "The event guestAction does not support a direct RSVP. Use rsvp apply.",
 			property:    "guestAction",
 		},
 		{

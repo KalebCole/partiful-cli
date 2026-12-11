@@ -49,21 +49,37 @@ type normalizedRSVPInput struct {
 	Questionnaire *questionnaireInput
 }
 
-type rsvpSetOptions struct {
+type rsvpWriteOptions struct {
 	EventID string
 	Input   normalizedRSVPInput
 }
 
 func (input normalizedRSVPInput) public() any {
 	if input.AddGuest != nil {
+		displayName := input.AddGuest.DisplayName
+		plusOnes := input.AddGuest.PlusOnes
+		questionnaire := input.AddGuest.QuestionnaireResponse
+		if input.Intent == "apply" {
+			displayName = "<redacted>"
+			plusOnes = make([]string, len(plusOnes))
+			for index := range plusOnes {
+				plusOnes[index] = "<redacted>"
+			}
+			if questionnaire != nil {
+				questionnaire = &questionnaireInput{
+					QuestionnaireVersion: questionnaire.QuestionnaireVersion,
+					Answers:              redactedRSVPAnswers(questionnaire.Answers),
+				}
+			}
+		}
 		return addGuestPreviewInput{
 			Status:                input.AddGuest.Status,
-			DisplayName:           input.AddGuest.DisplayName,
+			DisplayName:           displayName,
 			PartySize:             input.AddGuest.PartySize,
-			PlusOnes:              input.AddGuest.PlusOnes,
+			PlusOnes:              plusOnes,
 			MessageProvided:       input.AddGuest.Message != nil,
 			Timezone:              input.AddGuest.Timezone,
-			QuestionnaireResponse: input.AddGuest.QuestionnaireResponse,
+			QuestionnaireResponse: questionnaire,
 		}
 	}
 	return interestProductInput{
@@ -77,20 +93,21 @@ func (input normalizedRSVPInput) document() json.RawMessage {
 	return document
 }
 
-func parseRSVPSetOptions(
+func parseRSVPWriteOptions(
 	request Request,
 	definition commandDefinition,
 	argv []string,
 	dependencies Dependencies,
-) (rsvpSetOptions, *errorBody) {
+) (rsvpWriteOptions, *errorBody) {
+	apply := definition.kind == rsvpApplyCommand
 	if len(argv) < len(definition.invocation)+1 ||
 		strings.TrimSpace(argv[len(definition.invocation)]) == "" {
-		return rsvpSetOptions{}, rsvpInputFailure(
+		return rsvpWriteOptions{}, rsvpInputFailure(
 			"EVENT_ID_REQUIRED",
 			"Event ID is required.",
 		)
 	}
-	options := rsvpSetOptions{EventID: argv[len(definition.invocation)]}
+	options := rsvpWriteOptions{EventID: argv[len(definition.invocation)]}
 	scalars := make(map[string]string)
 	var plusOnes []string
 	for index := len(definition.invocation) + 1; index < len(argv); index++ {
@@ -104,13 +121,16 @@ func parseRSVPSetOptions(
 			"--message",
 			"--timezone",
 			"--questionnaire-response":
+			if apply && name == "--status" {
+				return rsvpWriteOptions{}, rsvpInputFailure("FLAG_UNKNOWN", "The command contains an unknown flag.")
+			}
 			if name != "--plus-one" {
 				if _, repeated := scalars[name]; repeated {
-					return rsvpSetOptions{}, repeatedRSVPFlag(name)
+					return rsvpWriteOptions{}, repeatedRSVPFlag(name)
 				}
 			}
 			if index+1 >= len(argv) {
-				return rsvpSetOptions{}, rsvpInputFailureWithDetail(
+				return rsvpWriteOptions{}, rsvpInputFailureWithDetail(
 					"FLAG_VALUE_REQUIRED",
 					"A flag value is required.",
 					"flag",
@@ -124,7 +144,7 @@ func parseRSVPSetOptions(
 				scalars[name] = argv[index]
 			}
 		default:
-			return rsvpSetOptions{}, rsvpInputFailure(
+			return rsvpWriteOptions{}, rsvpInputFailure(
 				"FLAG_UNKNOWN",
 				"The command contains an unknown flag.",
 			)
@@ -146,7 +166,7 @@ func parseRSVPSetOptions(
 		hasFieldFlags = hasFieldFlags || hasField
 	}
 	if hasInput && hasFieldFlags {
-		return rsvpSetOptions{}, rsvpInputFailure(
+		return rsvpWriteOptions{}, rsvpInputFailure(
 			"INPUT_SOURCE_CONFLICT",
 			"--input cannot be combined with RSVP field flags.",
 		)
@@ -154,7 +174,7 @@ func parseRSVPSetOptions(
 	if hasInput {
 		raw, ok := readRSVPInput(request.Stdin, dependencies.Files, inputPath)
 		if !ok || decodeRSVPObject(raw, &document) != nil {
-			return rsvpSetOptions{}, rsvpInputFailure(
+			return rsvpWriteOptions{}, rsvpInputFailure(
 				"INPUT_DOCUMENT_INVALID",
 				"RSVP input must be one valid JSON object.",
 			)
@@ -162,9 +182,9 @@ func parseRSVPSetOptions(
 	} else {
 		document = rsvpFlagsDocument(scalars, plusOnes)
 	}
-	input, inputError := normalizeRSVPInput(document)
+	input, inputError := normalizeRSVPInput(document, apply)
 	if inputError != nil {
-		return rsvpSetOptions{}, inputError
+		return rsvpWriteOptions{}, inputError
 	}
 	options.Input = input
 	return options, nil
@@ -236,9 +256,10 @@ func rsvpFlagsDocument(
 
 func normalizeRSVPInput(
 	document map[string]json.RawMessage,
+	apply bool,
 ) (normalizedRSVPInput, *errorBody) {
 	allowed := map[string]bool{
-		"status":                true,
+		"status":                !apply,
 		"displayName":           true,
 		"partySize":             true,
 		"plusOnes":              true,
@@ -254,19 +275,16 @@ func normalizeRSVPInput(
 			)
 		}
 	}
-	status, ok := requiredRSVPString(document, "status")
-	if !ok {
-		return normalizedRSVPInput{}, rsvpInputFailure(
-			"RSVP_STATUS_INVALID",
-			"RSVP status must be going, not-going, or interested.",
-		)
-	}
-	status = strings.ToLower(strings.TrimSpace(status))
-	if status != "going" && status != "not-going" && status != "interested" {
-		return normalizedRSVPInput{}, rsvpInputFailure(
-			"RSVP_STATUS_INVALID",
-			"RSVP status must be going, not-going, or interested.",
-		)
+	status := "apply"
+	if !apply {
+		value, _ := requiredRSVPString(document, "status")
+		status = strings.ToLower(strings.TrimSpace(value))
+		if status != "going" && status != "not-going" && status != "interested" {
+			return normalizedRSVPInput{}, rsvpInputFailure(
+				"RSVP_STATUS_INVALID",
+				"RSVP status must be going, not-going, or interested.",
+			)
+		}
 	}
 	if status == "interested" {
 		for name := range document {
@@ -302,6 +320,9 @@ func normalizeRSVPInput(
 		)
 	}
 	partySize, ok := requiredRSVPInteger(document, "partySize")
+	if apply && document["partySize"] == nil {
+		partySize, ok = 1, true
+	}
 	if !ok || partySize < 1 {
 		return normalizedRSVPInput{}, rsvpInputFailure(
 			"PARTY_SIZE_INVALID",
@@ -341,7 +362,8 @@ func normalizeRSVPInput(
 		)
 	}
 	timezone, ok := requiredRSVPString(document, "timezone")
-	if !ok || timezone == "" || !validRSVPTimezone(timezone) {
+	if (!apply || document["timezone"] != nil) &&
+		(!ok || timezone == "" || !validRSVPTimezone(timezone)) {
 		return normalizedRSVPInput{}, rsvpInputFailure(
 			"TIMEZONE_INVALID",
 			"Timezone must be a valid IANA timezone.",
@@ -440,9 +462,13 @@ func optionalQuestionnaire(raw json.RawMessage) (*questionnaireInput, bool) {
 	}
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
-	var response questionnaireInput
+	var response struct {
+		QuestionnaireVersion *int               `json:"questionnaireVersion"`
+		Answers              map[string]*string `json:"answers"`
+	}
 	if decoder.Decode(&response) != nil ||
-		response.QuestionnaireVersion < 0 ||
+		response.QuestionnaireVersion == nil ||
+		*response.QuestionnaireVersion < 0 ||
 		response.Answers == nil {
 		return nil, false
 	}
@@ -450,12 +476,14 @@ func optionalQuestionnaire(raw json.RawMessage) (*questionnaireInput, bool) {
 	if err := decoder.Decode(&trailing); !errors.Is(err, io.EOF) {
 		return nil, false
 	}
+	answers := make(map[string]string, len(response.Answers))
 	for questionID, answer := range response.Answers {
-		if questionID == "" || !utf8.ValidString(questionID) || !utf8.ValidString(answer) {
+		if strings.TrimSpace(questionID) == "" || !utf8.ValidString(questionID) || answer == nil || !utf8.ValidString(*answer) {
 			return nil, false
 		}
+		answers[questionID] = *answer
 	}
-	return &response, true
+	return &questionnaireInput{QuestionnaireVersion: *response.QuestionnaireVersion, Answers: answers}, true
 }
 
 func validRSVPTimezone(value string) bool {
@@ -501,87 +529,70 @@ func rsvpInputFailureWithDetail(
 }
 
 func rsvpSetInputSchema() jsonSchema {
-	zero := 0
 	one := 1
-	fifty := 50
-	fourHundred := 400
-	stringItem := jsonSchema{Type: "string", MinLength: &one, Pattern: `\S`}
-	answers := jsonSchema{
-		Type:                 "object",
-		AdditionalProperties: jsonSchema{Type: "string"},
-	}
-	questionnaire := objectSchema(
-		[]string{"questionnaireVersion", "answers"},
-		map[string]jsonSchema{
-			"questionnaireVersion": {Type: "integer", Minimum: &zero},
-			"answers":              answers,
-		},
-	)
-	commonProperties := func(status string) map[string]jsonSchema {
-		return map[string]jsonSchema{
-			"eventId": {Type: "string", MinLength: &one},
-			"status":  {Type: "string", Enum: []string{status}},
-		}
-	}
-	addGuestVariant := func(status string) jsonSchema {
-		properties := commonProperties(status)
-		properties["displayName"] = jsonSchema{
-			Type:      "string",
-			MinLength: &one,
-			MaxLength: &fifty,
-			Pattern:   `\S`,
-		}
-		properties["partySize"] = jsonSchema{Type: "integer", Minimum: &one}
-		properties["plusOnes"] = jsonSchema{Type: "array", Items: &stringItem}
-		properties["message"] = jsonSchema{
-			Type:      []string{"string", "null"},
-			MaxLength: &fourHundred,
-		}
-		properties["timezone"] = jsonSchema{Type: "string", MinLength: &one}
-		properties["questionnaireResponse"] = jsonSchema{Type: "null"}
-		if status == "going" {
-			properties["questionnaireResponse"] = jsonSchema{
-				OneOf: []jsonSchema{questionnaire, {Type: "null"}},
-			}
-		}
-		schema := objectSchema(
-			[]string{"eventId", "status", "displayName", "partySize", "timezone"},
-			properties,
-		)
-		return schema
-	}
-	interestProperties := commonProperties("interested")
-	interestProperties["questionnaireResponse"] = jsonSchema{
-		OneOf: []jsonSchema{questionnaire, {Type: "null"}},
-	}
 	interest := objectSchema(
 		[]string{"eventId", "status"},
-		interestProperties,
+		map[string]jsonSchema{
+			"eventId":               {Type: "string", MinLength: &one},
+			"status":                {Type: "string", Enum: []string{"interested"}},
+			"questionnaireResponse": {OneOf: []jsonSchema{rsvpQuestionnaireSchema(), {Type: "null"}}},
+		},
 	)
 
 	return jsonSchema{Type: "object", OneOf: []jsonSchema{
-		addGuestVariant("going"),
-		addGuestVariant("not-going"),
+		rsvpGuestInputSchema("going"),
+		rsvpGuestInputSchema("not-going"),
 		interest,
 	}}
 }
 
-func rsvpSetSuccessSchema() jsonSchema {
-	zero := 0
-	one := 1
-	fifty := 50
+func rsvpApplyInputSchema() jsonSchema {
+	return rsvpGuestInputSchema("apply")
+}
+
+func rsvpGuestInputSchema(intent string) jsonSchema {
+	one, fifty, fourHundred := 1, 50, 400
 	stringItem := jsonSchema{Type: "string", MinLength: &one, Pattern: `\S`}
-	answers := jsonSchema{
-		Type:                 "object",
-		AdditionalProperties: jsonSchema{Type: "string"},
+	properties := map[string]jsonSchema{
+		"eventId":               {Type: "string", MinLength: &one},
+		"displayName":           {Type: "string", MinLength: &one, MaxLength: &fifty, Pattern: `\S`},
+		"partySize":             {Type: "integer", Minimum: &one},
+		"plusOnes":              {Type: "array", Items: &stringItem},
+		"message":               {Type: []string{"string", "null"}, MaxLength: &fourHundred},
+		"timezone":              {Type: "string", MinLength: &one},
+		"questionnaireResponse": {OneOf: []jsonSchema{rsvpQuestionnaireSchema(), {Type: "null"}}},
 	}
-	questionnaire := objectSchema(
+	if intent == "apply" {
+		return objectSchema([]string{"eventId", "displayName"}, properties)
+	}
+	properties["status"] = jsonSchema{Type: "string", Enum: []string{intent}}
+	if intent == "not-going" {
+		properties["questionnaireResponse"] = jsonSchema{Type: "null"}
+	}
+	return objectSchema([]string{"eventId", "status", "displayName", "partySize", "timezone"}, properties)
+}
+
+func rsvpQuestionnaireSchema() jsonSchema {
+	zero := 0
+	return objectSchema(
 		[]string{"questionnaireVersion", "answers"},
 		map[string]jsonSchema{
 			"questionnaireVersion": {Type: "integer", Minimum: &zero},
-			"answers":              answers,
+			"answers":              {Type: "object", AdditionalProperties: jsonSchema{Type: "string"}},
 		},
 	)
+}
+
+func rsvpWriteSuccessSchema(apply bool) jsonSchema {
+	one, fifty := 1, 50
+	stringItem := jsonSchema{Type: "string", MinLength: &one, Pattern: `\S`}
+	questionnaire := rsvpQuestionnaireSchema()
+	intents := []string{"going", "not-going", "interested"}
+	statuses := []string{"GOING", "DECLINED", "MAYBE"}
+	if apply {
+		intents = []string{"apply"}
+		statuses = []string{"PENDING_APPROVAL"}
+	}
 	productInput := func(status string) jsonSchema {
 		if status == "interested" {
 			return objectSchema(
@@ -603,7 +614,7 @@ func rsvpSetSuccessSchema() jsonSchema {
 			"timezone":              {Type: "string", MinLength: &one},
 			"questionnaireResponse": {Type: "null"},
 		}
-		if status == "going" {
+		if status != "not-going" {
 			properties["questionnaireResponse"] = jsonSchema{
 				OneOf: []jsonSchema{questionnaire, {Type: "null"}},
 			}
@@ -625,7 +636,7 @@ func rsvpSetSuccessSchema() jsonSchema {
 		[]string{"eventId", "intent", "submitted"},
 		map[string]jsonSchema{
 			"eventId":   {Type: "string", MinLength: &one},
-			"intent":    {Type: "string", Enum: []string{"going", "not-going", "interested"}},
+			"intent":    {Type: "string", Enum: intents},
 			"submitted": {Type: "boolean", Const: true},
 		},
 	)
@@ -642,7 +653,7 @@ func rsvpSetSuccessSchema() jsonSchema {
 			"count":                 {Type: "integer", Minimum: &one},
 			"plusOnes":              {Type: "array", Items: &plusOne},
 			"messageProvided":       {Type: "boolean"},
-			"status":                {Type: "string", Enum: []string{"GOING", "DECLINED", "MAYBE"}},
+			"status":                {Type: "string", Enum: statuses},
 			"guestId":               {Type: "string", Enum: []string{"<redacted>"}},
 			"timezone":              {Type: "string", MinLength: &one},
 			"questionnaireResponse": questionnaire,
@@ -664,6 +675,12 @@ func rsvpSetSuccessSchema() jsonSchema {
 			"eventSafeguards": {Type: "string", Enum: []string{"bound"}},
 		},
 	)
+	input := productInput(intents[0])
+	if !apply {
+		input = jsonSchema{OneOf: []jsonSchema{
+			input, productInput(intents[1]), productInput(intents[2]),
+		}}
+	}
 	preview := objectSchema(
 		[]string{
 			"operation",
@@ -673,15 +690,9 @@ func rsvpSetSuccessSchema() jsonSchema {
 			"preconditions",
 		},
 		map[string]jsonSchema{
-			"operation": {Type: "string", Const: "addGuest"},
-			"mode":      {Type: "string", Enum: []string{"create", "update"}},
-			"input": {
-				OneOf: []jsonSchema{
-					productInput("going"),
-					productInput("not-going"),
-					productInput("interested"),
-				},
-			},
+			"operation":     {Type: "string", Const: "addGuest"},
+			"mode":          {Type: "string", Enum: []string{"create", "update"}},
+			"input":         input,
 			"request":       addGuestRequest,
 			"preconditions": preconditions,
 		},

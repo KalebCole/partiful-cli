@@ -24,6 +24,7 @@ func TestMutationSchemaUsesDryRunFlagsWithoutPlanLifecycle(t *testing.T) {
 		"events.delete":         true,
 		"events.update":         false,
 		"guests.invite":         false,
+		"rsvp.apply":            false,
 		"rsvp.set":              false,
 	}
 	for command, destructive := range commands {
@@ -61,7 +62,7 @@ func TestMutationSchemaUsesDryRunFlagsWithoutPlanLifecycle(t *testing.T) {
 				t.Fatalf("schema retains plan lifecycle: %s", result.Stdout)
 			}
 			for _, obsolete := range []string{`"apply"`, `"plan"`, `"confirm"`, `"planToken"`, `"expiresInSeconds"`} {
-				if strings.Contains(result.Stdout, obsolete) {
+				if strings.Contains(result.Stdout, obsolete+":") {
 					t.Fatalf("schema retains obsolete plan field %s: %s", obsolete, result.Stdout)
 				}
 			}
@@ -77,7 +78,7 @@ func TestMutationHelpFindsSafetyFlagsAnywhere(t *testing.T) {
 		{"blasts", "send"}, {"cohosts", "invite"}, {"cohosts", "link", "create"},
 		{"cohosts", "link", "revoke"}, {"cohosts", "remove"}, {"cohosts", "revoke-invite"},
 		{"events", "cancel"}, {"events", "create"}, {"events", "update"},
-		{"guests", "invite"}, {"rsvp", "set"},
+		{"guests", "invite"}, {"rsvp", "set"}, {"rsvp", "apply"},
 	}
 	for _, command := range commands {
 		name := strings.Join(command, ".")
