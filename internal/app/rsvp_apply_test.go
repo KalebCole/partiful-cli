@@ -13,9 +13,14 @@ import (
 
 const applicationAnswers = `{"questionnaireVersion":6,"answers":{"choice":"More","reason":"private-application-answer"}}`
 
-func applicationEvent() map[string]any {
+func applicationEventWithoutQuestions() map[string]any {
 	event := rsvpEventWith("guestAction", "APPLY")
 	event["status"] = "PUBLISHED"
+	return event
+}
+
+func applicationEvent() map[string]any {
+	event := applicationEventWithoutQuestions()
 	event["timezone"] = "America/Los_Angeles"
 	event["questionnaireEnabled"] = true
 	versions := make([]any, 7)
@@ -198,6 +203,31 @@ func TestRSVPApplyChecksEventAndGuestBeforeDispatch(t *testing.T) {
 	}
 }
 
+func TestRSVPApplyRequiresPublishedStatus(t *testing.T) {
+	for _, status := range []string{"missing", "UNSAVED"} {
+		t.Run(status, func(t *testing.T) {
+			event := applicationEventWithoutQuestions()
+			if status == "missing" {
+				delete(event, "status")
+			} else {
+				event["status"] = status
+			}
+			deps := rsvpTestDependencies(&memoryFilesystem{files: map[string][]byte{rsvpCredentialsPath: []byte(rsvpCredentials)}})
+			deps.HTTP = scriptedHTTP{do: func(request *http.Request) (*http.Response, error) {
+				if request.URL.Path != "/getEventInfo" {
+					t.Fatalf("unexpected request after reading event status: %s", request.URL.Path)
+				}
+				return jsonResponse(200, rsvpEventResponse(t, event)), nil
+			}}
+			result := executeChecked(t, context.Background(), app.Request{Argv: []string{"rsvp", "apply", "event-example", "--display-name", "Fixture Applicant"}}, deps)
+			if result.ExitCode != 6 || !strings.Contains(result.Stdout, `"code":"RSVP_EVENT_UNSUPPORTED"`) ||
+				!strings.Contains(result.Stdout, `"property":"status"`) {
+				t.Fatalf("expected a status conflict, got %s", result.Stdout)
+			}
+		})
+	}
+}
+
 func TestRSVPApplyDispatchesOnceAndRequiresMatchingCompletion(t *testing.T) {
 	for _, tc := range []struct {
 		name, completion, code string
@@ -214,7 +244,7 @@ func TestRSVPApplyDispatchesOnceAndRequiresMatchingCompletion(t *testing.T) {
 			deps.HTTP = scriptedHTTP{do: func(request *http.Request) (*http.Response, error) {
 				switch request.URL.Path {
 				case "/getEventInfo":
-					return jsonResponse(200, rsvpEventResponse(t, rsvpEventWith("guestAction", "APPLY"))), nil
+					return jsonResponse(200, rsvpEventResponse(t, applicationEventWithoutQuestions())), nil
 				case "/getCurrentGuest":
 					return jsonResponse(200, `{"result":{"data":{"currentGuest":null}}}`), nil
 				case "/addGuest":

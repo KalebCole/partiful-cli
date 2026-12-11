@@ -137,7 +137,7 @@ func executeRSVPWrite(
 		return rsvpCompatibilityFailure(definition.path, rsvpRejection{kind: rsvpMaybeNotAllowed}, pretty)
 	}
 	if isApply {
-		if event.Status != nil && *event.Status != "PUBLISHED" {
+		if event.Status == nil || *event.Status != "PUBLISHED" {
 			rejection := rsvpStateRejection("status", "The event is not open for applications.")
 			return rsvpCompatibilityFailure(definition.path, rejection, pretty)
 		}

@@ -547,7 +547,7 @@ func TestStructuredInputFileMatchesStdin(t *testing.T) {
 						return jsonResponse(200, "["+productPoster+"]"), nil
 					case "/getEventInfo":
 						if tc.command == "rsvp.apply" {
-							return jsonResponse(200, rsvpEventResponse(t, rsvpEventWith("guestAction", "APPLY"))), nil
+							return jsonResponse(200, rsvpEventResponse(t, applicationEventWithoutQuestions())), nil
 						}
 						return jsonResponse(200, eventResponse(t, compatibleCancelEvent())), nil
 					case "/getCurrentGuest":
