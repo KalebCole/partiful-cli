@@ -65,8 +65,8 @@ type AddGuestParams struct {
 }
 
 // webRSVPDraft is the addGuest body the Partiful web client sends for Going,
-// Maybe, and Declined. Null fields are explicit; guestId is omitted only when
-// the guest has no existing record.
+// Maybe, Declined, and Apply. Null fields are explicit; guestId is omitted
+// when the guest has no existing record.
 type webRSVPDraft struct {
 	DiscoverSource        *string                `json:"_discoverSource"`
 	Name                  string                 `json:"name"`

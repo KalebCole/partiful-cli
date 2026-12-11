@@ -189,7 +189,7 @@ func TestEveryPublicCommandRejectsUnknownFlagsWithCompleteEnvelope(t *testing.T)
 }
 
 func TestStructuredInputAndTimeRules(t *testing.T) {
-	for _, command := range []string{"events.create", "events.update", "events.cancel", "rsvp.set"} {
+	for _, command := range []string{"events.create", "events.update", "events.cancel", "rsvp.set", "rsvp.apply"} {
 		for _, input := range []string{`{"unknown":"fake-person@example.invalid"}`, `{} {}`, `[]`, `null`} {
 			t.Run(command+input, func(t *testing.T) {
 				argv := strings.Split(command, ".")
@@ -266,7 +266,7 @@ func TestScalarFlagsCannotRepeatOrMixWithStructuredInput(t *testing.T) {
 			})
 		}
 	}
-	for _, command := range []string{"events.create", "events.update", "events.cancel", "rsvp.set"} {
+	for _, command := range []string{"events.create", "events.update", "events.cancel", "rsvp.set", "rsvp.apply"} {
 		t.Run(command+" mixed input", func(t *testing.T) {
 			argv := strings.Split(command, ".")
 			field := "--title"
@@ -278,6 +278,9 @@ func TestScalarFlagsCannotRepeatOrMixWithStructuredInput(t *testing.T) {
 			}
 			if command == "rsvp.set" {
 				field = "--status"
+			}
+			if command == "rsvp.apply" {
+				field = "--questionnaire-response"
 			}
 			argv = append(argv, "--input", "-", field, "value")
 			result := executeChecked(t, context.Background(), app.Request{Argv: argv, Stdin: strings.NewReader(`{}`)}, app.Dependencies{})
@@ -531,6 +534,7 @@ func TestStructuredInputFileMatchesStdin(t *testing.T) {
 		{"events.update", `{"title":"Example"}`},
 		{"events.cancel", `{"notifyGuests":false}`},
 		{"rsvp.set", `{"status":"going","displayName":"Example","partySize":1,"timezone":"America/Los_Angeles"}`},
+		{"rsvp.apply", `{"displayName":"Example"}`},
 	} {
 		t.Run(tc.command, func(t *testing.T) {
 			outputs := []string{}
@@ -542,6 +546,9 @@ func TestStructuredInputFileMatchesStdin(t *testing.T) {
 					case "/posters.json":
 						return jsonResponse(200, "["+productPoster+"]"), nil
 					case "/getEventInfo":
+						if tc.command == "rsvp.apply" {
+							return jsonResponse(200, rsvpEventResponse(t, applicationEventWithoutQuestions())), nil
+						}
 						return jsonResponse(200, eventResponse(t, compatibleCancelEvent())), nil
 					case "/getCurrentGuest":
 						return jsonResponse(200, `{"result":{"data":{"currentGuest":null}}}`), nil

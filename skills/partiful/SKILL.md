@@ -23,7 +23,7 @@ reference needed for the current task.
 | Login, auth status, credential resolution, or authentication diagnostics | [Authentication](references/authentication.md) |
 | Output envelopes, global flags, schema discovery, errors, or safety flow | [CLI output and safety](references/cli-output-and-safety.md) |
 | List, inspect, create, update, cancel, or delete events | [Events](references/events.md) |
-| RSVP or express interest as an attendee | [RSVPs and interest](references/rsvps-and-interest.md) |
+| RSVP, express interest, or apply as an attendee | [RSVPs, interest, and applications](references/rsvps-and-interest.md) |
 | List guests, resolve contacts, invite guests, or manage cohosts as a host | [Guests, invitations, and cohosts](references/guests-invitations-and-cohosts.md) |
 | Browse built-in posters and apply poster IDs to events | [Posters and images](references/posters-and-images.md) |
 | Draft, approve, or send a text blast | [Text blasts](references/text-blasts.md) |

@@ -33,6 +33,7 @@ var approvedCommandCatalog = []string{
 	"guests.list",
 	"posters.list",
 	"posters.search",
+	"rsvp.apply",
 	"rsvp.get",
 	"rsvp.set",
 	"schema",

@@ -25,6 +25,7 @@
         "guests.list",
         "posters.list",
         "posters.search",
+        "rsvp.apply",
         "rsvp.get",
         "rsvp.set",
         "schema",
@@ -34,8 +35,8 @@
     "meta": {
       "cliVersion": "3.1.2",
       "command": "schema",
-      "productContractRevision": "2026-12-06.1",
-      "remoteContractRevision": "2026-12-06.1",
+      "productContractRevision": "2026-12-11.1",
+      "remoteContractRevision": "2026-12-11.1",
       "warnings": []
     },
     "ok": true
@@ -113,8 +114,8 @@
       "meta": {
         "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-12-06.1",
-        "remoteContractRevision": "2026-12-06.1",
+        "productContractRevision": "2026-12-11.1",
+        "remoteContractRevision": "2026-12-11.1",
         "warnings": []
       },
       "ok": true
@@ -187,8 +188,8 @@
       "meta": {
         "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-12-06.1",
-        "remoteContractRevision": "2026-12-06.1",
+        "productContractRevision": "2026-12-11.1",
+        "remoteContractRevision": "2026-12-11.1",
         "warnings": []
       },
       "ok": true
@@ -264,8 +265,8 @@
       "meta": {
         "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-12-06.1",
-        "remoteContractRevision": "2026-12-06.1",
+        "productContractRevision": "2026-12-11.1",
+        "remoteContractRevision": "2026-12-11.1",
         "warnings": []
       },
       "ok": true
@@ -518,8 +519,8 @@
       "meta": {
         "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-12-06.1",
-        "remoteContractRevision": "2026-12-06.1",
+        "productContractRevision": "2026-12-11.1",
+        "remoteContractRevision": "2026-12-11.1",
         "warnings": []
       },
       "ok": true
@@ -688,8 +689,8 @@
       "meta": {
         "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-12-06.1",
-        "remoteContractRevision": "2026-12-06.1",
+        "productContractRevision": "2026-12-11.1",
+        "remoteContractRevision": "2026-12-11.1",
         "warnings": []
       },
       "ok": true
@@ -831,8 +832,8 @@
       "meta": {
         "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-12-06.1",
-        "remoteContractRevision": "2026-12-06.1",
+        "productContractRevision": "2026-12-11.1",
+        "remoteContractRevision": "2026-12-11.1",
         "warnings": []
       },
       "ok": true
@@ -975,8 +976,8 @@
       "meta": {
         "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-12-06.1",
-        "remoteContractRevision": "2026-12-06.1",
+        "productContractRevision": "2026-12-11.1",
+        "remoteContractRevision": "2026-12-11.1",
         "warnings": []
       },
       "ok": true
@@ -1146,8 +1147,8 @@
       "meta": {
         "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-12-06.1",
-        "remoteContractRevision": "2026-12-06.1",
+        "productContractRevision": "2026-12-11.1",
+        "remoteContractRevision": "2026-12-11.1",
         "warnings": []
       },
       "ok": true
@@ -1317,8 +1318,8 @@
       "meta": {
         "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-12-06.1",
-        "remoteContractRevision": "2026-12-06.1",
+        "productContractRevision": "2026-12-11.1",
+        "remoteContractRevision": "2026-12-11.1",
         "warnings": []
       },
       "ok": true
@@ -1462,8 +1463,8 @@
       "meta": {
         "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-12-06.1",
-        "remoteContractRevision": "2026-12-06.1",
+        "productContractRevision": "2026-12-11.1",
+        "remoteContractRevision": "2026-12-11.1",
         "warnings": []
       },
       "ok": true
@@ -1553,8 +1554,8 @@
       "meta": {
         "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-12-06.1",
-        "remoteContractRevision": "2026-12-06.1",
+        "productContractRevision": "2026-12-11.1",
+        "remoteContractRevision": "2026-12-11.1",
         "warnings": []
       },
       "ok": true
@@ -1741,8 +1742,8 @@
       "meta": {
         "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-12-06.1",
-        "remoteContractRevision": "2026-12-06.1",
+        "productContractRevision": "2026-12-11.1",
+        "remoteContractRevision": "2026-12-11.1",
         "warnings": []
       },
       "ok": true
@@ -2091,8 +2092,8 @@
       "meta": {
         "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-12-06.1",
-        "remoteContractRevision": "2026-12-06.1",
+        "productContractRevision": "2026-12-11.1",
+        "remoteContractRevision": "2026-12-11.1",
         "warnings": []
       },
       "ok": true
@@ -2227,8 +2228,8 @@
       "meta": {
         "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-12-06.1",
-        "remoteContractRevision": "2026-12-06.1",
+        "productContractRevision": "2026-12-11.1",
+        "remoteContractRevision": "2026-12-11.1",
         "warnings": []
       },
       "ok": true
@@ -2406,8 +2407,8 @@
       "meta": {
         "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-12-06.1",
-        "remoteContractRevision": "2026-12-06.1",
+        "productContractRevision": "2026-12-11.1",
+        "remoteContractRevision": "2026-12-11.1",
         "warnings": []
       },
       "ok": true
@@ -2640,8 +2641,8 @@
       "meta": {
         "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-12-06.1",
-        "remoteContractRevision": "2026-12-06.1",
+        "productContractRevision": "2026-12-11.1",
+        "remoteContractRevision": "2026-12-11.1",
         "warnings": []
       },
       "ok": true
@@ -2862,8 +2863,8 @@
       "meta": {
         "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-12-06.1",
-        "remoteContractRevision": "2026-12-06.1",
+        "productContractRevision": "2026-12-11.1",
+        "remoteContractRevision": "2026-12-11.1",
         "warnings": []
       },
       "ok": true
@@ -2966,8 +2967,8 @@
       "meta": {
         "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-12-06.1",
-        "remoteContractRevision": "2026-12-06.1",
+        "productContractRevision": "2026-12-11.1",
+        "remoteContractRevision": "2026-12-11.1",
         "warnings": []
       },
       "ok": true
@@ -3270,8 +3271,8 @@
       "meta": {
         "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-12-06.1",
-        "remoteContractRevision": "2026-12-06.1",
+        "productContractRevision": "2026-12-11.1",
+        "remoteContractRevision": "2026-12-11.1",
         "warnings": []
       },
       "ok": true
@@ -3449,8 +3450,8 @@
       "meta": {
         "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-12-06.1",
-        "remoteContractRevision": "2026-12-06.1",
+        "productContractRevision": "2026-12-11.1",
+        "remoteContractRevision": "2026-12-11.1",
         "warnings": []
       },
       "ok": true
@@ -3626,8 +3627,8 @@
       "meta": {
         "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-12-06.1",
-        "remoteContractRevision": "2026-12-06.1",
+        "productContractRevision": "2026-12-11.1",
+        "remoteContractRevision": "2026-12-11.1",
         "warnings": []
       },
       "ok": true
@@ -3795,8 +3796,8 @@
       "meta": {
         "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-12-06.1",
-        "remoteContractRevision": "2026-12-06.1",
+        "productContractRevision": "2026-12-11.1",
+        "remoteContractRevision": "2026-12-11.1",
         "warnings": []
       },
       "ok": true
@@ -3977,8 +3978,425 @@
       "meta": {
         "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-12-06.1",
-        "remoteContractRevision": "2026-12-06.1",
+        "productContractRevision": "2026-12-11.1",
+        "remoteContractRevision": "2026-12-11.1",
+        "warnings": []
+      },
+      "ok": true
+    },
+    "rsvp.apply": {
+      "data": {
+        "command": "rsvp.apply",
+        "failureTypes": [
+          "usage.invalid",
+          "input.invalid",
+          "auth.required",
+          "auth.expired",
+          "resource.not_found",
+          "state.conflict",
+          "remote.unavailable",
+          "contract.protocol_changed",
+          "internal.failure"
+        ],
+        "flags": [
+          {
+            "description": "Read one structured JSON input object.",
+            "name": "--input",
+            "required": false
+          },
+          {
+            "description": "Applicant display name.",
+            "name": "--display-name",
+            "required": false
+          },
+          {
+            "description": "Total applicant count; defaults to one.",
+            "name": "--party-size",
+            "required": false
+          },
+          {
+            "description": "Named plus one; this flag can repeat.",
+            "name": "--plus-one",
+            "required": false
+          },
+          {
+            "description": "Optional message to the host.",
+            "name": "--message",
+            "required": false
+          },
+          {
+            "description": "IANA timezone; defaults to the event timezone or UTC.",
+            "name": "--timezone",
+            "required": false
+          },
+          {
+            "description": "Host question answers JSON: {questionnaireVersion, answers}.",
+            "name": "--questionnaire-response",
+            "required": false
+          },
+          {
+            "description": "Preview the validated mutation without dispatching it.",
+            "name": "--dry-run",
+            "required": false
+          },
+          {
+            "description": "Skip the confirmation prompt for a destructive command.",
+            "name": "--force",
+            "required": false
+          },
+          {
+            "description": "Never prompt; fail if confirmation is required.",
+            "name": "--no-input",
+            "required": false
+          },
+          {
+            "description": "Indent the JSON result.",
+            "name": "--pretty",
+            "required": false
+          },
+          {
+            "description": "Disable terminal prompts.",
+            "name": "--non-interactive",
+            "required": false
+          }
+        ],
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "displayName": {
+              "maxLength": 50,
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            "eventId": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "message": {
+              "maxLength": 400,
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "partySize": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "plusOnes": {
+              "items": {
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "questionnaireResponse": {
+              "oneOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "answers": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    },
+                    "questionnaireVersion": {
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "questionnaireVersion",
+                    "answers"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "timezone": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "eventId",
+            "displayName"
+          ],
+          "type": "object"
+        },
+        "positionals": [
+          {
+            "description": "Event identifier.",
+            "name": "event-id",
+            "required": true
+          }
+        ],
+        "safety": {
+          "destructive": false,
+          "kind": "standard-mutation"
+        },
+        "successSchema": {
+          "oneOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "input": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "displayName": {
+                      "maxLength": 50,
+                      "minLength": 1,
+                      "pattern": "\\S",
+                      "type": "string"
+                    },
+                    "messageProvided": {
+                      "type": "boolean"
+                    },
+                    "partySize": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "plusOnes": {
+                      "items": {
+                        "minLength": 1,
+                        "pattern": "\\S",
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "questionnaireResponse": {
+                      "oneOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "answers": {
+                              "additionalProperties": {
+                                "type": "string"
+                              },
+                              "type": "object"
+                            },
+                            "questionnaireVersion": {
+                              "minimum": 0,
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "questionnaireVersion",
+                            "answers"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "status": {
+                      "enum": [
+                        "apply"
+                      ],
+                      "type": "string"
+                    },
+                    "timezone": {
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "displayName",
+                    "partySize",
+                    "plusOnes",
+                    "messageProvided",
+                    "timezone",
+                    "questionnaireResponse"
+                  ],
+                  "type": "object"
+                },
+                "mode": {
+                  "enum": [
+                    "create",
+                    "update"
+                  ],
+                  "type": "string"
+                },
+                "operation": {
+                  "const": "addGuest",
+                  "type": "string"
+                },
+                "preconditions": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "currentGuest": {
+                      "enum": [
+                        "absent",
+                        "present"
+                      ],
+                      "type": "string"
+                    },
+                    "eventSafeguards": {
+                      "enum": [
+                        "bound"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "currentGuest",
+                    "eventSafeguards"
+                  ],
+                  "type": "object"
+                },
+                "request": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "eventId": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "rsvp": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "count": {
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "guestId": {
+                          "enum": [
+                            "\u003credacted\u003e"
+                          ],
+                          "type": "string"
+                        },
+                        "messageProvided": {
+                          "type": "boolean"
+                        },
+                        "name": {
+                          "maxLength": 50,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "plusOnes": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "name": {
+                                "minLength": 1,
+                                "pattern": "\\S",
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "name"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "questionnaireResponse": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "answers": {
+                              "additionalProperties": {
+                                "type": "string"
+                              },
+                              "type": "object"
+                            },
+                            "questionnaireVersion": {
+                              "minimum": 0,
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "questionnaireVersion",
+                            "answers"
+                          ],
+                          "type": "object"
+                        },
+                        "shouldFollowOrgs": {
+                          "const": false,
+                          "type": "boolean"
+                        },
+                        "status": {
+                          "enum": [
+                            "PENDING_APPROVAL"
+                          ],
+                          "type": "string"
+                        },
+                        "ticketPaid": {
+                          "type": "boolean"
+                        },
+                        "timezone": {
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "count",
+                        "plusOnes",
+                        "messageProvided",
+                        "status",
+                        "timezone",
+                        "shouldFollowOrgs"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "eventId",
+                    "rsvp"
+                  ],
+                  "type": "object"
+                }
+              },
+              "required": [
+                "operation",
+                "mode",
+                "input",
+                "request",
+                "preconditions"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "eventId": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "intent": {
+                  "enum": [
+                    "apply"
+                  ],
+                  "type": "string"
+                },
+                "submitted": {
+                  "const": true,
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "eventId",
+                "intent",
+                "submitted"
+              ],
+              "type": "object"
+            }
+          ],
+          "type": "object"
+        }
+      },
+      "meta": {
+        "cliVersion": "3.1.2",
+        "command": "schema",
+        "productContractRevision": "2026-12-11.1",
+        "remoteContractRevision": "2026-12-11.1",
         "warnings": []
       },
       "ok": true
@@ -4084,8 +4502,8 @@
       "meta": {
         "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-12-06.1",
-        "remoteContractRevision": "2026-12-06.1",
+        "productContractRevision": "2026-12-11.1",
+        "remoteContractRevision": "2026-12-11.1",
         "warnings": []
       },
       "ok": true
@@ -4721,8 +5139,8 @@
       "meta": {
         "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-12-06.1",
-        "remoteContractRevision": "2026-12-06.1",
+        "productContractRevision": "2026-12-11.1",
+        "remoteContractRevision": "2026-12-11.1",
         "warnings": []
       },
       "ok": true
@@ -4888,8 +5306,8 @@
       "meta": {
         "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-12-06.1",
-        "remoteContractRevision": "2026-12-06.1",
+        "productContractRevision": "2026-12-11.1",
+        "remoteContractRevision": "2026-12-11.1",
         "warnings": []
       },
       "ok": true
@@ -4951,8 +5369,8 @@
       "meta": {
         "cliVersion": "3.1.2",
         "command": "schema",
-        "productContractRevision": "2026-12-06.1",
-        "remoteContractRevision": "2026-12-06.1",
+        "productContractRevision": "2026-12-11.1",
+        "remoteContractRevision": "2026-12-11.1",
         "warnings": []
       },
       "ok": true

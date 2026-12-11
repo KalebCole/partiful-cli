@@ -63,6 +63,7 @@ const (
 	blastsSendCommand
 	rsvpGetCommand
 	rsvpSetCommand
+	rsvpApplyCommand
 	cohostsInviteCommand
 	cohostsRevokeInviteCommand
 	cohostsRemoveCommand
@@ -503,6 +504,37 @@ var commandCatalog = []commandDefinition{
 		safety: readOnlySafety(),
 	},
 	{
+		path:       "rsvp.apply",
+		invocation: []string{"rsvp", "apply"},
+		kind:       rsvpApplyCommand,
+		positionals: []positionalDefinition{{
+			Name:        "event-id",
+			Required:    true,
+			Description: "Event identifier.",
+		}},
+		flags: append([]flagDefinition{
+			{Name: "--input", Description: "Read one structured JSON input object.", TakesValue: true},
+			{Name: "--display-name", Description: "Applicant display name.", TakesValue: true},
+			{Name: "--party-size", Description: "Total applicant count; defaults to one.", TakesValue: true},
+			{Name: "--plus-one", Description: "Named plus one; this flag can repeat.", TakesValue: true},
+			{Name: "--message", Description: "Optional message to the host.", TakesValue: true},
+			{Name: "--timezone", Description: "IANA timezone; defaults to the event timezone or UTC.", TakesValue: true},
+			{Name: "--questionnaire-response", Description: "Host question answers JSON: {questionnaireVersion, answers}.", TakesValue: true},
+		}, mutationFlagDefinitions()...),
+		inputSchema:   rsvpApplyInputSchema(),
+		successSchema: rsvpWriteSuccessSchema(true),
+		failureTypes: []string{
+			"auth.required",
+			"auth.expired",
+			"resource.not_found",
+			"state.conflict",
+			"remote.unavailable",
+			"contract.protocol_changed",
+			"internal.failure",
+		},
+		safety: standardMutationSafety(),
+	},
+	{
 		path:       "rsvp.set",
 		invocation: []string{"rsvp", "set"},
 		kind:       rsvpSetCommand,
@@ -522,7 +554,7 @@ var commandCatalog = []commandDefinition{
 			{Name: "--questionnaire-response", Description: "Host question answers JSON: {questionnaireVersion, answers}.", TakesValue: true},
 		}, mutationFlagDefinitions()...),
 		inputSchema:   rsvpSetInputSchema(),
-		successSchema: rsvpSetSuccessSchema(),
+		successSchema: rsvpWriteSuccessSchema(false),
 		failureTypes: []string{
 			"auth.required",
 			"auth.expired",
@@ -1556,8 +1588,8 @@ func Execute(ctx context.Context, request Request, dependencies Dependencies) Re
 				return executeBlastSend(ctx, request, definition, argv, dependencies, execution, pretty)
 			case rsvpGetCommand:
 				return executeRSVPGet(ctx, definition, argv, dependencies, pretty)
-			case rsvpSetCommand:
-				return executeRSVPSet(ctx, request, definition, argv, dependencies, execution, pretty)
+			case rsvpSetCommand, rsvpApplyCommand:
+				return executeRSVPWrite(ctx, request, definition, argv, dependencies, execution, pretty)
 			case cohostsInviteCommand:
 				return executeCohostInvite(ctx, definition, argv, dependencies, execution, pretty)
 			case cohostsRevokeInviteCommand:
@@ -1611,6 +1643,7 @@ func (definition commandDefinition) matches(argv []string) bool {
 		definition.kind == blastsSendCommand ||
 		definition.kind == rsvpGetCommand ||
 		definition.kind == rsvpSetCommand ||
+		definition.kind == rsvpApplyCommand ||
 		definition.kind == cohostsInviteCommand ||
 		definition.kind == cohostsRevokeInviteCommand ||
 		definition.kind == cohostsRemoveCommand ||
@@ -1772,6 +1805,9 @@ func requiredFields(definition commandDefinition) []string {
 }
 
 func helpExample(definition commandDefinition) string {
+	if definition.kind == rsvpApplyCommand {
+		return `partiful rsvp apply <event-id> --display-name "Example" --dry-run`
+	}
 	example := "partiful " + strings.Join(definition.invocation, " ")
 	for _, positional := range definition.positionals {
 		if positional.Required {

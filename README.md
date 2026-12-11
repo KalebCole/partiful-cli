@@ -44,6 +44,9 @@ Commands that change data accept `--dry-run` to preview the request.
 Run `partiful --help` to explore commands or `partiful schema` for the machine-readable catalog.
 Use `partiful schema <command.path>` for one command's inputs and outputs, for example `partiful schema events.get`.
 
+For events that require host approval, use `partiful rsvp apply <event-id> --display-name "Example" --dry-run`.
+If the host requires answers, the error lists the questions and the current questionnaire version. See [RSVPs and applications](skills/partiful/references/rsvps-and-interest.md#event-applications) for how to supply answers.
+
 ## Agent skills
 
 The [Partiful agent skill](skills/partiful/SKILL.md) is part of the agent plugin that teaches agents to use the CLI.
