@@ -145,7 +145,7 @@ A cohost link lets anyone who has it become a cohost, so treat it like a passwor
 
 ## Output
 
-Every command prints one JSON object. Success looks like `{"ok": true, "data": {...}, "meta": {...}}`. Failure looks like `{"ok": false, "error": {...}, "meta": {...}}`, and the exit code tells you what kind of error it was. `--pretty` indents the JSON.
+Every command prints one JSON object, except `help`, which prints plain text. Success looks like `{"ok": true, "data": {...}, "meta": {...}}`. Failure looks like `{"ok": false, "error": {...}, "meta": {...}}`, and the exit code tells you what kind of error it was. `--pretty` indents the JSON.
 
 | Exit code | Meaning |
 |---|---|
