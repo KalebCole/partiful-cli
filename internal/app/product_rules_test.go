@@ -6,10 +6,12 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io/fs"
 	"net/http"
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -166,6 +168,54 @@ func TestProductSchemaGolden(t *testing.T) {
 	}
 	if string(want) != string(raw) {
 		t.Fatal("schema changed; inspect the diff and deliberately update with go test ./internal/app -update-product-goldens")
+	}
+}
+
+func TestSchemaCatalogCommandsAreDocumentedInSkill(t *testing.T) {
+	result := executeChecked(t, context.Background(), app.Request{Argv: []string{"schema"}}, app.Dependencies{})
+	var catalog struct {
+		Data struct {
+			Commands []string `json:"commands"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal([]byte(result.Stdout), &catalog); err != nil {
+		t.Fatal(err)
+	}
+	if result.ExitCode != 0 || len(catalog.Data.Commands) == 0 {
+		t.Fatal("schema did not return a command catalog")
+	}
+
+	skill := os.DirFS(filepath.Join("..", "..", "skills", "partiful"))
+	entry, err := fs.ReadFile(skill, "SKILL.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var docs strings.Builder
+	docs.Write(entry)
+	if err := fs.WalkDir(skill, "references", func(path string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() || filepath.Ext(path) != ".md" {
+			return err
+		}
+		content, err := fs.ReadFile(skill, path)
+		if err != nil {
+			return err
+		}
+		docs.WriteByte('\n')
+		docs.Write(content)
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, command := range catalog.Data.Commands {
+		invocation := strings.ReplaceAll(command, ".", " ")
+		if command == "version" {
+			invocation = "--version"
+		}
+		mention := regexp.MustCompile("(?m)(?:^partiful |`(?:partiful )?)" + regexp.QuoteMeta(invocation) + "(?:[ \\t`]|$)|`(?:partiful schema )?" + regexp.QuoteMeta(command) + "`")
+		if !mention.MatchString(docs.String()) {
+			t.Errorf("schema command %q is missing from skills/partiful", command)
+		}
 	}
 }
 
