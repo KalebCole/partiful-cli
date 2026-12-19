@@ -25,10 +25,10 @@ func TestOfflineDefinition(t *testing.T) {
 
 func TestOfflineInputError(t *testing.T) {
 	got := offlineInputError("bad limit", []int{1, 1000})
-	if got.Type != "input.invalid" || got.Code != "INVALID_INPUT" || got.Message != "bad limit" {
+	if got.Type != "input.invalid" || got.Code != "OFFLINE_OPTIONS_INVALID" || got.Message != "bad limit" {
 		t.Fatalf("unexpected input error: %#v", got)
 	}
-	if got.Details["valid"] == nil {
+	if got.Details["validValues"] == nil {
 		t.Fatal("expected valid values in error details")
 	}
 }
