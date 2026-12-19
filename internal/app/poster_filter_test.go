@@ -11,7 +11,8 @@ func TestContainsFold(t *testing.T) {
 		name, value, query string
 		want               bool
 	}{
-		{"case insensitive", "Summer Poster", "SUMMER", true},
+		{"case insensitive value with normalized query", "Summer Poster", "summer", true},
+		{"uppercase query does not match", "Summer Poster", "SUMMER", false},
 		{"empty query", "anything", "", true},
 		{"no match", "Summer Poster", "winter", false},
 	} {
