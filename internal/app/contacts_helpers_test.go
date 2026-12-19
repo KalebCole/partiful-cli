@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"encoding/base64"
+	"io"
 	"reflect"
 	"testing"
 
@@ -14,10 +15,11 @@ func TestRandomDeviceID(t *testing.T) {
 	long := append(append([]byte(nil), first...), 0xff, 0xee)
 	tests := []struct {
 		name    string
-		reader  *bytes.Reader
+		reader  io.Reader
 		want    string
 		wantErr bool
 	}{
+		{name: "nil reader", reader: nil, wantErr: true},
 		{name: "reader error", reader: bytes.NewReader(nil), wantErr: true},
 		{name: "short read", reader: bytes.NewReader(first[:15]), wantErr: true},
 		{name: "uses exactly sixteen bytes", reader: bytes.NewReader(long), want: base64.RawURLEncoding.EncodeToString(first)},
