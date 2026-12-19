@@ -20,6 +20,37 @@ unanswered invite; a hosted event may have `myRsvp: null`. A `start` value of
 `myRsvp` and `userRole` are null; use the list row for role and the list row
 or `rsvp get` for RSVP status. Event URLs are `https://partiful.com/e/<event-id>`.
 
+## Sync and read offline
+
+```bash
+partiful events sync --when upcoming
+partiful events sync --when past --limit 250
+partiful events offline
+partiful events offline --status all --since 2026-01-01T00:00:00Z
+```
+
+`events sync` requires authentication and `--when past` or `--when upcoming`.
+It makes one event list request and inserts or updates the selected summaries
+in a local SQLite database. It does not change remote events or delete old
+cache rows. `--limit` accepts 1 through 1000 and defaults to 1000.
+Success returns `data.synced`, `data.available`, and `data.hasMore`. `available`
+counts the events in that response before applying the limit, and `hasMore`
+indicates that the limit left some of those events out. It is not a pagination
+cursor. `--dry-run` still reads the remote list but does not write the cache.
+The preview includes the same counts, normalized input with a redacted database
+path, and the planned effect.
+
+`events offline` reads the existing database without authentication or network
+access. It defaults to `--status going`; use `--status all` to include all cached
+events, even those with no RSVP status. `--since` and `--until` are inclusive
+RFC 3339 event start bounds. `--limit` accepts 1 through 1000 and defaults to 50.
+Results are cached summaries in `data.items`, ordered by start descending and
+then event ID ascending, with no `meta.page`. Do not treat cached data as live.
+
+Both commands accept `--db <path>` and default to `partiful/events.sqlite`
+under the user config directory. Sync first if the cache does not exist. Use a
+separate database path for another account; sync rejects an account mismatch.
+
 ## Create
 
 ```bash
