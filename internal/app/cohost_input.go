@@ -27,7 +27,7 @@ func parseCohostActionOptions(
 	definition commandDefinition,
 	argv []string,
 ) (cohostActionOptions, *errorBody) {
-	eventID, inputError := parseEventID(definition, argv[:len(definition.invocation)+1])
+	eventID, inputError := parseEventID(definition, argv[:min(len(argv), len(definition.invocation)+1)])
 	if inputError != nil {
 		return cohostActionOptions{}, inputError
 	}
@@ -48,7 +48,7 @@ func parseCohostLinkOptions(
 	definition commandDefinition,
 	argv []string,
 ) (cohostLinkOptions, *errorBody) {
-	eventID, inputError := parseEventID(definition, argv[:len(definition.invocation)+1])
+	eventID, inputError := parseEventID(definition, argv[:min(len(argv), len(definition.invocation)+1)])
 	if inputError != nil {
 		return cohostLinkOptions{}, inputError
 	}
