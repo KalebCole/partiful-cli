@@ -19,9 +19,27 @@ func TestCohostParsersOmittedEventIDReturnsInputErrorWithoutPanic(t *testing.T) 
 			},
 		},
 		{
+			name:       "cohosts.invite with contact flag in event slot",
+			definition: commandDefinition{invocation: []string{"cohosts", "invite"}},
+			argv:       []string{"cohosts", "invite", "--contact", "Alice"},
+			parse: func(definition commandDefinition, argv []string) *errorBody {
+				_, inputError := parseCohostActionOptions(definition, argv)
+				return inputError
+			},
+		},
+		{
 			name:       "cohosts.revoke-invite",
 			definition: commandDefinition{invocation: []string{"cohosts", "revoke-invite"}},
 			argv:       []string{"cohosts", "revoke-invite"},
+			parse: func(definition commandDefinition, argv []string) *errorBody {
+				_, inputError := parseCohostActionOptions(definition, argv)
+				return inputError
+			},
+		},
+		{
+			name:       "cohosts.revoke-invite with contact flag in event slot",
+			definition: commandDefinition{invocation: []string{"cohosts", "revoke-invite"}},
+			argv:       []string{"cohosts", "revoke-invite", "--contact", "Alice"},
 			parse: func(definition commandDefinition, argv []string) *errorBody {
 				_, inputError := parseCohostActionOptions(definition, argv)
 				return inputError
@@ -37,6 +55,15 @@ func TestCohostParsersOmittedEventIDReturnsInputErrorWithoutPanic(t *testing.T) 
 			},
 		},
 		{
+			name:       "cohosts.remove with contact flag in event slot",
+			definition: commandDefinition{invocation: []string{"cohosts", "remove"}},
+			argv:       []string{"cohosts", "remove", "--contact", "Alice"},
+			parse: func(definition commandDefinition, argv []string) *errorBody {
+				_, inputError := parseCohostActionOptions(definition, argv)
+				return inputError
+			},
+		},
+		{
 			name:       "cohosts.link.create",
 			definition: commandDefinition{invocation: []string{"cohosts", "link", "create"}},
 			argv:       []string{"cohosts", "link", "create"},
@@ -46,9 +73,27 @@ func TestCohostParsersOmittedEventIDReturnsInputErrorWithoutPanic(t *testing.T) 
 			},
 		},
 		{
+			name:       "cohosts.link.create with flag in event slot",
+			definition: commandDefinition{invocation: []string{"cohosts", "link", "create"}},
+			argv:       []string{"cohosts", "link", "create", "--force"},
+			parse: func(definition commandDefinition, argv []string) *errorBody {
+				_, inputError := parseCohostLinkOptions(definition, argv)
+				return inputError
+			},
+		},
+		{
 			name:       "cohosts.link.revoke",
 			definition: commandDefinition{invocation: []string{"cohosts", "link", "revoke"}},
 			argv:       []string{"cohosts", "link", "revoke"},
+			parse: func(definition commandDefinition, argv []string) *errorBody {
+				_, inputError := parseCohostLinkOptions(definition, argv)
+				return inputError
+			},
+		},
+		{
+			name:       "cohosts.link.revoke with flag in event slot",
+			definition: commandDefinition{invocation: []string{"cohosts", "link", "revoke"}},
+			argv:       []string{"cohosts", "link", "revoke", "--force"},
 			parse: func(definition commandDefinition, argv []string) *errorBody {
 				_, inputError := parseCohostLinkOptions(definition, argv)
 				return inputError
