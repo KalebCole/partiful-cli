@@ -2,7 +2,9 @@ package app
 
 import (
 	"encoding/json"
+	"reflect"
 	"testing"
+	"time"
 )
 
 func TestDecodeRequiredString(t *testing.T) {
@@ -33,12 +35,16 @@ func TestDecodeNullableString(t *testing.T) {
 }
 
 func TestDecodeTimes(t *testing.T) {
+	wantTime := time.Date(2025, 1, 2, 3, 4, 5, 0, time.UTC)
+	wantText := "2025-01-02T03:04:05Z"
 	for _, raw := range []string{`"2025-01-02T03:04:05Z"`, `" 2025-01-02T03:04:05Z "`} {
-		if _, _, ok := decodeRequiredTime(json.RawMessage(raw)); !ok {
-			t.Errorf("required rejected %s", raw)
+		gotTime, gotText, ok := decodeRequiredTime(json.RawMessage(raw))
+		if !ok || !gotTime.Equal(wantTime) || gotText != wantText {
+			t.Errorf("required %s: got %v, %q, %v", raw, gotTime, gotText, ok)
 		}
-		if _, _, status := decodeNullableTime(json.RawMessage(raw)); status != 1 {
-			t.Errorf("nullable rejected %s", raw)
+		gotNullableTime, gotNullableText, status := decodeNullableTime(json.RawMessage(raw))
+		if status != 1 || gotNullableTime == nil || !gotNullableTime.Equal(wantTime) || gotNullableText == nil || *gotNullableText != wantText {
+			t.Errorf("nullable %s: got %v, %v, %d", raw, gotNullableTime, gotNullableText, status)
 		}
 	}
 	for _, raw := range []string{`null`, `"bad"`, `3`} {
@@ -102,13 +108,20 @@ func TestDecodePositiveInteger(t *testing.T) {
 }
 
 func TestLinks(t *testing.T) {
+	wantLinks := []eventLink{{Label: "A", URL: "http://x.test"}, {Label: "B", URL: "https://x.test"}}
 	for _, tc := range []struct {
 		raw    string
 		status int
 	}{{"null", 1}, {"[]", 1}, {`[{"label":"A","url":"http://x.test"},{"label":"B","url":"https://x.test"}]`, 1}, {`[{"url":"https://x.test"}]`, -1}, {`[{"label":"A"}]`, -1}, {`[{"label":"A","url":"https://x.test","extra":1}]`, -1}, {`[{"label":"A","url":"ftp://x.test"}]`, -1}, {`[{"label":"A","url":"/relative"}]`, -1}, {`{}`, -1}} {
-		_, got := decodeNullableLinks(json.RawMessage(tc.raw))
+		gotLinks, got := decodeNullableLinks(json.RawMessage(tc.raw))
 		if got != tc.status {
 			t.Errorf("%s: %d", tc.raw, got)
+		}
+		if tc.raw == "[]" && (gotLinks == nil || len(gotLinks) != 0) {
+			t.Errorf("empty array returned %#v, want non-nil empty slice", gotLinks)
+		}
+		if tc.raw == `[{"label":"A","url":"http://x.test"},{"label":"B","url":"https://x.test"}]` && !reflect.DeepEqual(gotLinks, wantLinks) {
+			t.Errorf("valid links returned %#v, want %#v", gotLinks, wantLinks)
 		}
 	}
 	for _, tc := range []struct {
